@@ -1,38 +1,380 @@
 {% extends 'base.html' %}
-{% block title %}Dashboard - Medilynk{% endblock %}
-
+{% block title %}Find Medicines - Medilynk{% endblock %}
 {% block content %}
-<div class="container py-4">
-    <div class="card shadow-sm border-0 mb-4 border-start border-success border-5">
-        <div class="card-body p-4">
-            <div class="row align-items-center">
-                <div class="col-md-8">
-                    <h2 class="text-success fw-bold mb-1">Medicine Seeker Portal — Welcome, {{ request.user.username|title }}!</h2>
-                    <p class="mb-0 text-secondary">Find out which participating pharmacies currently have the medicine you need.</p>
-                </div>
-                <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                    <a href="{% url 'profile' %}" class="btn btn-success">Edit My Profile</a>
-                </div>
-            </div>
+
+<style>
+  .seeker-hero {
+    background: #081b26;
+    color: #ffffff;
+    border-radius: 16px;
+    padding: 36px 32px;
+    margin-bottom: 20px;
+  }
+  .seeker-hero-title {
+    margin: 0 0 8px 0;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .seeker-hero-sub {
+    margin: 0 0 22px 0;
+    font-size: 14px;
+    color: #cbd5e1;
+  }
+  .seeker-search-box {
+    display: flex;
+    align-items: center;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 6px 6px 6px 14px;
+    gap: 10px;
+  }
+  .seeker-search-box i {
+    color: var(--text-muted);
+    font-size: 16px;
+  }
+  .seeker-search-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    color: var(--text-main);
+    background: transparent;
+    padding: 8px 4px;
+  }
+  .seeker-filter-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .seeker-filter-top {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr auto;
+    gap: 16px;
+    align-items: end;
+  }
+  .seeker-filter-bottom {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .avail-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .avail-pill {
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .avail-pill:hover {
+    background: #f8fafc;
+  }
+  .avail-pill.active {
+    background: #081b26;
+    border-color: #081b26;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .avail-pill-count {
+    font-size: 11px;
+    opacity: 0.78;
+  }
+  .open-now-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-main);
+    cursor: pointer;
+    padding-bottom: 8px;
+  }
+  .seeker-info-banner {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  .seeker-med-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 1024px) {
+    .seeker-filter-top {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .seeker-med-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 680px) {
+    .seeker-filter-top,
+    .seeker-med-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .med-listing-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .med-listing-card:hover {
+    border-color: #94a3b8;
+    transform: translateY(-1px);
+  }
+  .med-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+  .med-card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .med-card-generic {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .med-card-price {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 12px;
+  }
+  .med-card-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .med-card-meta-row strong {
+    color: var(--text-main);
+    font-weight: 600;
+  }
+  .med-card-hours--closed {
+    color: #dc2626;
+    font-weight: 600;
+  }
+  .med-card-footer {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .med-card-footer.stale {
+    background: #fffbeb;
+    border-top: none;
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: #92400e;
+    font-weight: 500;
+  }
+</style>
+
+<form method="get" id="seekerFilterForm">
+  <input type="hidden" name="status" id="statusInput" value="{{ status }}">
+
+  <!-- Hero Search Header -->
+  <div class="seeker-hero">
+    <h1 class="seeker-hero-title">Find available medicine near you</h1>
+    <p class="seeker-hero-sub">Search by medicine name or generic name, then narrow by availability, pharmacy, and location.</p>
+    <div class="seeker-search-box">
+      <i class="bi bi-search"></i>
+      <input
+        type="text"
+        name="q"
+        value="{{ q }}"
+        placeholder="Search by medicine name or generic name"
+        class="seeker-search-input"
+      >
+      <button type="submit" class="btn-primary">Search</button>
+    </div>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="seeker-filter-card">
+    <div class="seeker-filter-top">
+      <div>
+        <div class="form-label" style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Availability</div>
+        <div class="avail-pills">
+          <button type="button" class="avail-pill {% if not status %}active{% endif %}" onclick="setStatusFilter('')">
+            All <span class="avail-pill-count">{{ counts.all }}</span>
+          </button>
+          <button type="button" class="avail-pill {% if status == 'available' %}active{% endif %}" onclick="setStatusFilter('available')">
+            Available <span class="avail-pill-count">{{ counts.available }}</span>
+          </button>
+          <button type="button" class="avail-pill {% if status == 'low_stock' %}active{% endif %}" onclick="setStatusFilter('low_stock')">
+            Low stock <span class="avail-pill-count">{{ counts.low_stock }}</span>
+          </button>
+          <button type="button" class="avail-pill {% if status == 'out_of_stock' %}active{% endif %}" onclick="setStatusFilter('out_of_stock')">
+            Out of stock <span class="avail-pill-count">{{ counts.out_of_stock }}</span>
+          </button>
         </div>
+      </div>
+
+      <div>
+        <label for="pharmacySelect" class="form-label" style="font-size: 12px; color: var(--text-muted);">Pharmacy</label>
+        <select id="pharmacySelect" name="pharmacy" class="form-control" onchange="this.form.submit()">
+          <option value="">All pharmacies</option>
+          {% for p in pharmacies %}
+            <option value="{{ p.pk }}" {% if pharmacy_id == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="locationSelect" class="form-label" style="font-size: 12px; color: var(--text-muted);">Location</label>
+        <select id="locationSelect" name="location" class="form-control" onchange="this.form.submit()">
+          <option value="">All locations</option>
+          {% for loc in locations %}
+            <option value="{{ loc }}" {% if location == loc %}selected{% endif %}>{{ loc }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="open-now-label">
+          <input type="checkbox" name="open_only" value="1" {% if open_only %}checked{% endif %} onchange="this.form.submit()">
+          <span>Open now only</span>
+        </label>
+      </div>
     </div>
 
-    <div class="row g-4">
-        <div class="col-md-4"><div class="card shadow-sm border-0 h-100 border-start border-success border-4"><div class="card-body">
-            <h6 class="text-muted text-uppercase small fw-bold">Participating Pharmacies</h6><h2 class="fw-bold mb-0">{{ pharmacy_count }}</h2>
-        </div></div></div>
-        <div class="col-md-4"><div class="card shadow-sm border-0 h-100 border-start border-primary border-4"><div class="card-body">
-            <h6 class="text-muted text-uppercase small fw-bold">Medicines Listed</h6><h2 class="fw-bold mb-0">{{ listed_count }}</h2>
-        </div></div></div>
-        <div class="col-md-4"><div class="card shadow-sm border-0 h-100 border-start border-info border-4"><div class="card-body">
-            <h6 class="text-muted text-uppercase small fw-bold">Currently Available</h6><h2 class="fw-bold mb-0">{{ available_count }}</h2>
-        </div></div></div>
+    <div class="seeker-filter-bottom">
+      <div style="min-width: 210px;">
+        <label for="sortSelect" class="form-label" style="font-size: 12px; color: var(--text-muted);">Sort by</label>
+        <select id="sortSelect" name="sort" class="form-control" onchange="this.form.submit()">
+          <option value="recent" {% if sort_by == 'recent' %}selected{% endif %}>Recently updated</option>
+          <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low to high</option>
+          <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High to low</option>
+          <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Name A–Z</option>
+        </select>
+      </div>
     </div>
+  </div>
+</form>
 
-    <div class="card shadow-sm border-0 mt-4"><div class="card-body">
-        <h5 class="fw-bold text-success">Search Medicine Availability</h5>
-        <p class="text-muted small">Search by name, then filter by availability, pharmacy or location.</p>
-        <a href="{% url 'medicine_search' %}" class="btn btn-success">Search Medicines</a>
-    </div></div>
+<!-- Results Header -->
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+  <div style="font-size: 15px; font-weight: 700; color: var(--text-main);">
+    Showing {{ medicines|length }} of {{ total_count }} listing{{ total_count|pluralize }}
+  </div>
+  <div style="font-size: 13px; color: var(--text-muted);">
+    {% if sort_by == 'price_asc' %}
+      Sorted by price: low to high
+    {% elif sort_by == 'price_desc' %}
+      Sorted by price: high to low
+    {% elif sort_by == 'name' %}
+      Sorted by name A–Z
+    {% else %}
+      Sorted by most recently updated
+    {% endif %}
+  </div>
 </div>
+
+<!-- Info Banner -->
+<div class="seeker-info-banner">
+  <i class="bi bi-info-circle" style="font-size: 16px; flex-shrink: 0;"></i>
+  <span>Availability and opening hours are reported by each pharmacy and can change during the day. Check the last updated time, and contact the pharmacy to confirm before you go.</span>
+</div>
+
+<!-- Medicine Cards Grid -->
+<div class="seeker-med-grid">
+  {% for m in medicines %}
+    <a href="{% url 'medicine_detail' m.pk %}" class="med-listing-card">
+      <div>
+        <div class="med-card-top">
+          <h3 class="med-card-title">{{ m.name }}{% if m.strength %} {{ m.strength }}{% endif %}</h3>
+          <span class="badge-status badge-{{ m.status }}">
+            <i class="bi {% if m.status == 'available' %}bi-check-circle{% elif m.status == 'low_stock' %}bi-exclamation-triangle{% else %}bi-x-circle{% endif %}"></i>
+            {{ m.get_status_display }}
+          </span>
+        </div>
+
+        <div class="med-card-generic">{{ m.generic_name|default:"—" }}</div>
+
+        <div class="med-card-price">
+          {% if m.price != None %}₱{{ m.price }}{% else %}Price not listed{% endif %}
+        </div>
+
+        <div class="med-card-meta-row">
+          <i class="bi bi-shop"></i>
+          <strong>{{ m.pharmacy.name }}</strong>
+        </div>
+        <div class="med-card-meta-row">
+          <i class="bi bi-geo-alt"></i>
+          <span>{{ m.pharmacy.location|default:"—" }}</span>
+        </div>
+        <div class="med-card-meta-row {% if 'closed' in m.pharmacy.opening_hours|lower %}med-card-hours--closed{% endif %}">
+          <i class="bi bi-clock"></i>
+          <span>{{ m.pharmacy.opening_hours|default:"Opening hours not set" }}</span>
+        </div>
+      </div>
+
+      {% if m.availability_updated_at <= stale_cutoff %}
+        <div class="med-card-footer stale">
+          <i class="bi bi-clock"></i>
+          <span>Last updated {{ m.availability_updated_at|date:"M d, Y · g:i A" }} · {{ m.availability_updated_at|timesince }} ago, may be outdated</span>
+        </div>
+      {% else %}
+        <div class="med-card-footer">
+          <i class="bi bi-clock"></i>
+          <span>Last updated {{ m.availability_updated_at|date:"M d, Y · g:i A" }} · {{ m.availability_updated_at|timesince }} ago</span>
+        </div>
+      {% endif %}
+    </a>
+  {% empty %}
+    <div class="card-custom" style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">
+      No medicines match your current filters.
+    </div>
+  {% endfor %}
+</div>
+
+<script>
+  function setStatusFilter(val) {
+    document.getElementById('statusInput').value = val;
+    document.getElementById('seekerFilterForm').submit();
+  }
+</script>
 {% endblock %}

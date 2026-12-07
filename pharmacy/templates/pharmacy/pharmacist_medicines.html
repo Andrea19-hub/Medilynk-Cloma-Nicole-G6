@@ -1,43 +1,228 @@
 {% extends 'base.html' %}
-{% block title %}My Medicines - Medilynk{% endblock %}
+{% block title %}My medicines - Medilynk{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+
+<style>
+  .rx-list-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .rx-filter-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 768px) {
+    .rx-filter-box {
+      grid-template-columns: 1fr;
+    }
+  }
+  .rx-table-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .rx-inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .rx-inv-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+  }
+  .rx-inv-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .rx-inv-table tr:last-child td {
+    border-bottom: none;
+  }
+  .quick-status-group {
+    display: inline-flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .quick-status-btn {
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .quick-status-btn:hover {
+    background: #f1f5f9;
+  }
+  .quick-status-btn.active-available {
+    background: #dcfce7;
+    border-color: #86efac;
+    color: #166534;
+    font-weight: 600;
+  }
+  .quick-status-btn.active-low_stock {
+    background: #fef3c7;
+    border-color: #fcd34d;
+    color: #92400e;
+    font-weight: 600;
+  }
+  .quick-status-btn.active-out_of_stock {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #991b1b;
+    font-weight: 600;
+  }
+  .icon-action-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .icon-action-btn:hover {
+    color: var(--text-main);
+    background: #f8fafc;
+  }
+</style>
+
+<div class="rx-list-head">
   <div>
-    <h3 class="fw-bold text-primary mb-0">{{ pharmacy.name }}</h3>
-    <p class="text-muted small mb-0">{{ pharmacy.location }}{% if pharmacy.contact_number %} · {{ pharmacy.contact_number }}{% endif %}
-      {% if not pharmacy.is_active %}<span class="badge bg-secondary">Deactivated by admin</span>{% endif %}</p>
+    <h1 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">My medicines</h1>
+    <p style="margin: 0; font-size: 13px; color: var(--text-muted);">Tap a status to update availability. The last updated time refreshes right away.</p>
   </div>
-  <div>
-    <a href="{% url 'my_pharmacy' %}" class="btn btn-outline-primary">Edit Pharmacy</a>
-    <a href="{% url 'medicine_create' %}" class="btn btn-primary">+ Add Medicine</a>
-  </div>
+  <a href="{% url 'medicine_create' %}" class="btn-primary">
+    <i class="bi bi-plus-lg"></i> Add medicine
+  </a>
 </div>
 
-<form class="d-flex mb-3" method="get">
-  <input name="q" value="{{ q }}" class="form-control me-2" placeholder="Search my medicines">
-  <button class="btn btn-outline-primary">Search</button>
+<form method="get" class="rx-filter-box">
+  <div>
+    <label for="rxSearch" class="form-label" style="font-size: 12px; color: var(--text-muted);">Search my medicines</label>
+    <input id="rxSearch" type="text" name="q" value="{{ q }}" placeholder="Medicine or generic name" class="form-control">
+  </div>
+  <div>
+    <label for="rxStatus" class="form-label" style="font-size: 12px; color: var(--text-muted);">Status</label>
+    <select id="rxStatus" name="status" class="form-control">
+      <option value="">All statuses</option>
+      {% for val, label in statuses %}
+        <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn-outline">Apply</button>
 </form>
 
-<div class="table-responsive card shadow-sm border-0"><table class="table mb-0 align-middle">
-<thead><tr><th>Medicine</th><th>Availability</th><th>Last updated</th><th class="text-end">Actions</th></tr></thead>
-{% for m in medicines %}
-<tr>
-  <td>{{ m.name }} {{ m.strength }}<div class="small text-muted">{{ m.generic_name }}</div></td>
-  <td>
-    <form method="post" action="{% url 'medicine_status' m.id %}" class="d-flex gap-1">{% csrf_token %}
-      <select name="status" class="form-select form-select-sm" style="width:9.5rem">
-        {% for val, label in statuses %}<option value="{{ val }}" {% if val == m.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
-      </select>
-      <button class="btn btn-sm btn-success">Update</button>
-    </form>
-  </td>
-  <td class="small">{{ m.availability_updated_at|date:"M d, Y h:i A" }}</td>
-  <td class="text-end">
-    <a href="{% url 'medicine_edit' m.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
-    <form method="post" action="{% url 'medicine_delete' m.id %}" class="d-inline" onsubmit="return confirm('Remove this medicine from your listing?')">{% csrf_token %}
-      <button class="btn btn-sm btn-outline-danger">Delete</button></form>
-  </td>
-</tr>
-{% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No medicines listed yet.</td></tr>{% endfor %}
-</table></div>
+<div class="rx-table-card">
+  <div style="overflow-x: auto;">
+    <table class="rx-inv-table">
+      <thead>
+        <tr>
+          <th>Medicine</th>
+          <th>Strength</th>
+          <th>Current status</th>
+          <th>Update availability</th>
+          <th>Last updated</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+          <tr>
+            <td>
+              <div style="font-weight: 700; color: var(--text-main);">
+                {{ m.name }}
+                {% if m.price != None %}<span style="color: var(--primary); margin-left: 6px;">₱{{ m.price }}</span>{% endif %}
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted);">{{ m.generic_name|default:"—" }}</div>
+            </td>
+            <td style="color: var(--text-muted);">{{ m.strength|default:"—" }}</td>
+            <td>
+              <span class="badge-status badge-{{ m.status }}">{{ m.get_status_display }}</span>
+            </td>
+            <td>
+              <div class="quick-status-group">
+                {% for val, label in statuses %}
+                  <form method="post" action="{% url 'medicine_status' m.pk %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="{{ val }}">
+                    <button type="submit" class="quick-status-btn {% if m.status == val %}active-{{ val }}{% endif %}">
+                      {{ label }}
+                    </button>
+                  </form>
+                {% endfor %}
+              </div>
+            </td>
+            <td style="font-size: 12px; color: var(--text-muted);">
+              <div style="color: var(--text-main); font-weight: 500;">{{ m.availability_updated_at|date:"M d, Y · g:i A" }}</div>
+              {% if m.availability_updated_at <= stale_cutoff %}
+                <div style="color: #92400e; font-weight: 500;">{{ m.availability_updated_at|timesince }} ago, may be outdated</div>
+              {% else %}
+                <div>{{ m.availability_updated_at|timesince }} ago</div>
+              {% endif %}
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              <a href="{% url 'medicine_edit' m.pk %}" class="icon-action-btn" title="Edit">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <form method="post" action="{% url 'medicine_delete' m.pk %}" style="display: inline; margin: 0;" onsubmit="return confirm('Delete {{ m.name }}?');">
+                {% csrf_token %}
+                <button type="submit" class="icon-action-btn" title="Delete">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 36px; color: var(--text-muted);">No medicines found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="padding: 14px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); flex-wrap: wrap; gap: 10px;">
+    <div>
+      Showing {{ page_obj.start_index|default:0 }} to {{ page_obj.end_index|default:0 }} of {{ total_filtered }} medicines
+    </div>
+    <div style="display: flex; gap: 8px;">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&status={{ status }}" class="btn-outline" style="padding: 5px 12px; font-size: 12px;">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&status={{ status }}" class="btn-outline" style="padding: 5px 12px; font-size: 12px;">Next</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
 {% endblock %}

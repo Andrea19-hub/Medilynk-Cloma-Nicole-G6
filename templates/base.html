@@ -1,51 +1,201 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Medilynk{% endblock %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Medilynk{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --sidebar-bg: #081b26;
+      --primary: #0f5c6e;
+      --primary-hover: #0b4958;
+      --bg-body: #f4f7f9;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+
+      --status-avail-bg: #dcfce7; --status-avail-text: #166534;
+      --status-low-bg: #fef3c7; --status-low-text: #92400e;
+      --status-out-bg: #fee2e2; --status-out-text: #991b1b;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      margin: 0;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Layout */
+    .sidebar {
+      width: 240px;
+      background-color: var(--sidebar-bg);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      flex-shrink: 0;
+    }
+    .main-content {
+      flex-grow: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-navbar {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .page-padding { padding: 32px 36px; max-width: 1280px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+
+    /* Sidebar Elements */
+    .brand { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 10px; margin-bottom: 18px; color: white; text-decoration: none; }
+    .brand-icon { background: white; color: var(--sidebar-bg); border-radius: 8px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+    .role-badge { background: rgba(255,255,255,0.1); color: #cbd5e1; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; margin-bottom: 20px; display: inline-block; width: fit-content; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; color: #cbd5e1; text-decoration: none; border-radius: 8px; margin-bottom: 4px; font-size: 14px; font-weight: 500; transition: 0.2s; }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.12); color: white; }
+    .nav-item i { font-size: 16px; }
+    .user-profile-footer { margin-top: auto; display: flex; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.15); color: white; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; flex-shrink: 0; }
+
+    /* Standard UI Elements */
+    .card-custom { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 24px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03); }
+    .btn-primary { background-color: var(--primary); border: none; color: white; padding: 10px 18px; border-radius: 8px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+    .btn-primary:hover { background-color: var(--primary-hover); color: white; }
+    .btn-outline { background: white; border: 1px solid var(--border); color: var(--text-main); padding: 8px 14px; border-radius: 8px; font-weight: 500; text-decoration: none; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-outline:hover { background: #f8fafc; }
+
+    /* Status Badges */
+    .badge-status { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .badge-available { background: var(--status-avail-bg); color: var(--status-avail-text); }
+    .badge-low_stock { background: var(--status-low-bg); color: var(--status-low-text); }
+    .badge-out_of_stock { background: var(--status-out-bg); color: var(--status-out-text); }
+
+    /* Table */
+    .table-custom { width: 100%; border-collapse: collapse; text-align: left; }
+    .table-custom th { padding: 12px 24px; border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; background: #fbfcfd; }
+    .table-custom td { padding: 16px 24px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 14px; }
+    .table-custom tr:last-child td { border-bottom: none; }
+
+    /* Form Inputs */
+    .form-control { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; font-family: inherit; outline: none; transition: 0.2s; box-sizing: border-box; }
+    .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 92, 110, 0.1); }
+    .form-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; color: var(--text-main); }
+
+    /* Alerts */
+    .alert { padding: 14px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; border: 1px solid transparent; }
+    .alert-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .alert-danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .alert-info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .alert-warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+  </style>
 </head>
-<body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
-        <div class="container">
-            <a class="navbar-brand fw-bold" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}">Medilynk</a>
-            <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
-                {% if user.is_authenticated %}
-                    <span class="text-white small me-2">{{ user.username }} ({{ user.get_role_display }})</span>
-                    {% if user.role == 'admin' or user.is_staff %}
-                        <a href="{% url 'admin_pharmacies' %}" class="btn btn-outline-light btn-sm">Pharmacies</a>
-                        <a href="{% url 'admin_medicines' %}" class="btn btn-outline-light btn-sm">Medicines</a>
-                        <a href="/admin/" class="btn btn-outline-light btn-sm">Admin Panel</a>
-                    {% elif user.role == 'seeker' %}
-                        <a href="{% url 'medicine_search' %}" class="btn btn-outline-light btn-sm">Search Medicines</a>
-                    {% elif user.role == 'pharmacist' %}
-                        <a href="{% url 'my_pharmacy' %}" class="btn btn-outline-light btn-sm">My Pharmacy</a>
-                        <a href="{% url 'pharmacist_medicines' %}" class="btn btn-outline-light btn-sm">My Medicines</a>
-                    {% endif %}
-                    <a href="{% url 'profile' %}" class="btn btn-outline-light btn-sm">Profile</a>
-                    <a href="{% url 'logout' %}" class="btn btn-light btn-sm">Logout</a>
-                {% else %}
-                    <a href="{% url 'login' %}" class="btn btn-outline-light btn-sm">Login</a>
-                    <a href="{% url 'register' %}" class="btn btn-light btn-sm">Register</a>
-                {% endif %}
+<body>
+
+  {% if user.is_authenticated %}
+    {% if user.role == 'pharmacy' or user.role == 'pharmacist' or user.role == 'owner' or user.role == 'admin' or user.is_staff %}
+      <aside class="sidebar">
+        <a href="{% url 'dashboard' %}" class="brand">
+          <span class="brand-icon"><i class="bi bi-capsule"></i></span> Medilynk
+        </a>
+        <span class="role-badge">
+          {% if user.role == 'admin' or user.is_staff %}Admin account{% else %}Pharmacy account{% endif %}
+        </span>
+
+        <nav>
+          <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'pharmacy_dashboard' or request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+            <i class="bi bi-grid"></i> Dashboard
+          </a>
+
+          {% if user.role == 'pharmacy' or user.role == 'pharmacist' or user.role == 'owner' %}
+            <a href="{% url 'pharmacist_medicines' %}" class="nav-item {% if request.resolver_match.url_name == 'pharmacist_medicines' %}active{% endif %}">
+              <i class="bi bi-capsule"></i> My medicines
+            </a>
+            <a href="{% url 'medicine_create' %}" class="nav-item {% if request.resolver_match.url_name == 'medicine_create' %}active{% endif %}">
+              <i class="bi bi-plus-lg"></i> Add medicine
+            </a>
+          {% endif %}
+
+          {% if user.role == 'admin' or user.is_staff %}
+            <a href="{% url 'admin_pharmacies' %}" class="nav-item"><i class="bi bi-shop"></i> Pharmacies</a>
+            <a href="{% url 'admin_medicines' %}" class="nav-item"><i class="bi bi-capsule"></i> All medicines</a>
+          {% endif %}
+
+          <div style="margin-top: 28px; margin-bottom: 8px; padding-left: 14px; font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Account</div>
+
+          {% if user.role == 'pharmacy' or user.role == 'pharmacist' or user.role == 'owner' %}
+            <a href="{% url 'my_pharmacy' %}" class="nav-item {% if request.resolver_match.url_name == 'my_pharmacy' %}active{% endif %}">
+              <i class="bi bi-shop"></i> Pharmacy profile
+            </a>
+          {% else %}
+            <a href="{% url 'profile' %}" class="nav-item"><i class="bi bi-person"></i> My profile</a>
+          {% endif %}
+        </nav>
+
+        <div class="user-profile-footer">
+          <div class="avatar">{{ user.username|slice:":2"|upper }}</div>
+          <div style="flex-grow: 1; overflow: hidden;">
+            <div style="font-size: 13px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">{{ user.username }}</div>
+            <div style="font-size: 12px; color: #94a3b8;">
+              {% if user.role == 'admin' or user.is_staff %}Admin{% else %}Pharmacy{% endif %}
             </div>
+          </div>
+          <a href="{% url 'logout' %}" title="Log out" style="color: #94a3b8; text-decoration: none; padding: 6px; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;">
+            <i class="bi bi-box-arrow-right"></i>
+          </a>
         </div>
-    </nav>
+      </aside>
+    {% endif %}
+  {% endif %}
 
-    <main class="container py-4">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            {% endfor %}
-        {% endif %}
+  <main class="main-content">
+    {% if not user.is_authenticated or user.role == 'seeker' %}
+      <header class="top-navbar">
+        <div style="display: flex; align-items: center; gap: 32px;">
+          <a href="{% url 'landing' %}" class="brand" style="color: var(--text-main); margin: 0;">
+            <span class="brand-icon" style="background: var(--primary); color: white;"><i class="bi bi-capsule"></i></span> Medilynk
+          </a>
+          {% if user.is_authenticated and user.role == 'seeker' %}
+            <nav style="display: flex; gap: 24px;">
+              <a href="{% url 'patient_dashboard' %}" style="color: var(--text-main); text-decoration: none; font-weight: 500; border-bottom: 2px solid var(--primary); padding-bottom: 18px; margin-bottom: -16px;">Search medicines</a>
+              <a href="{% url 'profile' %}" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Profile</a>
+            </nav>
+          {% endif %}
+        </div>
 
-        {% block content %}{% endblock %}
-    </main>
+        <div style="display: flex; align-items: center; gap: 16px;">
+          {% if user.is_authenticated %}
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div class="avatar" style="background: #e0f2fe; color: #0369a1; width: 32px; height: 32px; font-size: 12px;">{{ user.username|slice:":2"|upper }}</div>
+              <div>
+                <div style="font-size: 13px; font-weight: 600;">{{ user.username }}</div>
+                <div style="font-size: 11px; color: var(--text-muted);">{{ user.get_role_display }}</div>
+              </div>
+            </div>
+            <a href="{% url 'logout' %}" class="btn-outline" style="padding: 6px 12px; font-size: 13px;"><i class="bi bi-box-arrow-right"></i> Log out</a>
+          {% else %}
+            <a href="{% url 'login' %}" style="text-decoration: none; color: var(--text-main); font-weight: 500; font-size: 14px;">Log in</a>
+            <a href="{% url 'register' %}" class="btn-primary">Sign up</a>
+          {% endif %}
+        </div>
+      </header>
+    {% endif %}
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="page-padding">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
 </body>
 </html>

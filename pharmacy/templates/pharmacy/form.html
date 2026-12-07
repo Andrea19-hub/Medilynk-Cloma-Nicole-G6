@@ -1,19 +1,231 @@
 {% extends 'base.html' %}
 {% block title %}{{ title }} - Medilynk{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-md-7">
-<div class="card shadow-sm border-0"><div class="card-body p-4">
-  <h4 class="fw-bold text-primary mb-3">{{ title }}</h4>
-  <form method="post">{% csrf_token %}
-    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-    {% for field in form %}
-      <div class="mb-3">
-        <label class="form-label">{{ field.label }}</label>{{ field }}
-        {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+
+<style>
+  .med-form-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .med-form-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .rx-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .avail-radio-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 640px) {
+    .avail-radio-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .avail-option-card {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: #ffffff;
+  }
+  .avail-option-card.selected {
+    border-color: var(--primary);
+    background: #f0f9ff;
+  }
+  .field-err {
+    font-size: 12px;
+    color: #dc2626;
+    margin-top: 5px;
+    font-weight: 500;
+  }
+  .preview-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+  .preview-note {
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1e40af;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 12px;
+    line-height: 1.5;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+</style>
+
+<div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+  <a href="{% url back_url %}" style="color: var(--text-muted); text-decoration: none;">My medicines</a>
+  <span style="margin: 0 6px;">/</span>
+  <span>{{ breadcrumb_label }}</span>
+</div>
+
+<h1 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">{{ title }}</h1>
+<p style="margin: 0 0 20px 0; font-size: 13px; color: var(--text-muted);">{{ subtitle }}</p>
+
+<div class="med-form-grid">
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="rx-panel">
+      <h2 style="margin: 0 0 16px 0; font-size: 16px; font-weight: 700;">Medicine details</h2>
+
+      <div style="margin-bottom: 14px;">
+        <label for="id_name" class="form-label">Medicine name</label>
+        {{ form.name }}
+        {% for err in form.name.errors %}<div class="field-err">{{ err }}</div>{% endfor %}
       </div>
-    {% endfor %}
-    <button class="btn btn-primary">Save</button>
-    <a href="{% url back_url %}" class="btn btn-outline-secondary">Cancel</a>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+        <div>
+          <label for="id_generic_name" class="form-label">Generic name</label>
+          {{ form.generic_name }}
+          {% for err in form.generic_name.errors %}<div class="field-err">{{ err }}</div>{% endfor %}
+        </div>
+        <div>
+          <label for="id_strength" class="form-label">Strength</label>
+          {{ form.strength }}
+          {% for err in form.strength.errors %}<div class="field-err">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label for="id_price" class="form-label">Price (₱)</label>
+        {{ form.price }}
+        {% for err in form.price.errors %}<div class="field-err">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div>
+        <label for="id_description" class="form-label">Description <span style="font-weight: 400; color: var(--text-muted);">(optional)</span></label>
+        {{ form.description }}
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px;">General information only. Do not include medical advice or dosing.</div>
+        {% for err in form.description.errors %}<div class="field-err">{{ err }}</div>{% endfor %}
+      </div>
+    </div>
+
+    <div class="rx-panel">
+      <h2 style="margin: 0 0 14px 0; font-size: 16px; font-weight: 700;">Availability</h2>
+      {% with current_status=form.status.value|default:'available' %}
+        <div class="avail-radio-grid">
+          <label class="avail-option-card {% if current_status == 'available' %}selected{% endif %}" onclick="pickStatus('available', this)">
+            <input type="radio" name="status" value="available" {% if current_status == 'available' %}checked{% endif %} style="accent-color: var(--primary); margin-top: 2px;">
+            <div>
+              <div style="font-size: 13px; font-weight: 600; color: #166534;">Available</div>
+              <div style="font-size: 11px; color: var(--text-muted);">In stock now.</div>
+            </div>
+          </label>
+
+          <label class="avail-option-card {% if current_status == 'low_stock' %}selected{% endif %}" onclick="pickStatus('low_stock', this)">
+            <input type="radio" name="status" value="low_stock" {% if current_status == 'low_stock' %}checked{% endif %} style="accent-color: var(--primary); margin-top: 2px;">
+            <div>
+              <div style="font-size: 13px; font-weight: 600; color: #92400e;">Low stock</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Limited quantity left.</div>
+            </div>
+          </label>
+
+          <label class="avail-option-card {% if current_status == 'out_of_stock' %}selected{% endif %}" onclick="pickStatus('out_of_stock', this)">
+            <input type="radio" name="status" value="out_of_stock" {% if current_status == 'out_of_stock' %}checked{% endif %} style="accent-color: var(--primary); margin-top: 2px;">
+            <div>
+              <div style="font-size: 13px; font-weight: 600; color: #991b1b;">Out of stock</div>
+              <div style="font-size: 11px; color: var(--text-muted);">Not available now.</div>
+            </div>
+          </label>
+        </div>
+      {% endwith %}
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 10px;">
+        The last updated date and time is set automatically when you save a status change.
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+      <button type="submit" class="btn-primary">Save medicine</button>
+      <a href="{% url back_url %}" class="btn-outline">Cancel</a>
+    </div>
   </form>
-</div></div></div></div>
+
+  <div>
+    <div class="preview-card">
+      <div style="font-size: 15px; font-weight: 700; margin-bottom: 2px;">How seekers will see it</div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px;">Live preview of your listing</div>
+
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 4px;">
+        <div id="prevTitle" style="font-weight: 700; font-size: 15px;">
+          {{ form.name.value|default:"Medicine name" }}{% if form.strength.value %} {{ form.strength.value }}{% endif %}
+        </div>
+        <span id="prevBadge" class="badge-status badge-{{ form.status.value|default:'available' }}">
+          {{ form.status.value|default:'available'|capfirst }}
+        </span>
+      </div>
+
+      <div id="prevGeneric" style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">
+        {{ form.generic_name.value|default:"Generic name" }}
+      </div>
+
+      <div id="prevPrice" style="font-size: 14px; font-weight: 700; color: var(--primary); margin-bottom: 12px;">
+        {% if form.price.value %}₱{{ form.price.value }}{% else %}Price not listed{% endif %}
+      </div>
+
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">
+        <i class="bi bi-shop"></i> {{ pharmacy.name|default:"Your Pharmacy" }}
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+        <i class="bi bi-geo-alt"></i> {{ pharmacy.location|default:"Your Location" }}
+      </div>
+
+      <div style="font-size: 11px; color: var(--text-muted); border-top: 1px solid #f1f5f9; padding-top: 10px;">
+        <i class="bi bi-clock"></i> Last updated will show the time you save
+      </div>
+    </div>
+
+    <div class="preview-note">
+      <i class="bi bi-info-circle" style="font-size: 15px; flex-shrink: 0; margin-top: 1px;"></i>
+      <span>Your pharmacy name and general location come from your pharmacy profile.</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  function pickStatus(val, cardEl) {
+    document.querySelectorAll('.avail-option-card').forEach(c => c.classList.remove('selected'));
+    if (cardEl) cardEl.classList.add('selected');
+    const badge = document.getElementById('prevBadge');
+    if (badge) {
+      badge.className = 'badge-status badge-' + val;
+      badge.textContent = val.replace('_', ' ').replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+  }
+  const nameIn = document.getElementById('id_name');
+  const strIn = document.getElementById('id_strength');
+  const genIn = document.getElementById('id_generic_name');
+  const prcIn = document.getElementById('id_price');
+  function syncPreview() {
+    const n = (nameIn && nameIn.value.trim()) || 'Medicine name';
+    const s = (strIn && strIn.value.trim()) || '';
+    const g = (genIn && genIn.value.trim()) || 'Generic name';
+    const p = (prcIn && prcIn.value.trim()) || '';
+    document.getElementById('prevTitle').textContent = s ? `${n} ${s}` : n;
+    document.getElementById('prevGeneric').textContent = g;
+    document.getElementById('prevPrice').textContent = p ? `₱${p}` : 'Price not listed';
+  }
+  [nameIn, strIn, genIn, prcIn].forEach(el => el && el.addEventListener('input', syncPreview));
+</script>
 {% endblock %}

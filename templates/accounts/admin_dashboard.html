@@ -1,51 +1,168 @@
 {% extends 'base.html' %}
-{% block title %}Admin Dashboard - Medilynk{% endblock %}
-
+{% block title %}Admin dashboard - Medilynk{% endblock %}
 {% block content %}
-<div class="container py-4">
-    <div class="card shadow-sm border-0 mb-4 bg-dark text-white">
-        <div class="card-body p-4">
-            <div class="row align-items-center">
-                <div class="col-md-8">
-                    <h2 class="text-success fw-bold mb-1">MEDILYNK Admin Control Center</h2>
-                    <p class="text-light mb-2">Logged in as: <span class="badge bg-success">{{ request.user.username|title }} (Administrator)</span></p>
-                    <p class="mb-0 text-secondary">Manage users, participating pharmacies, medicine information and system records.</p>
-                </div>
-                <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                    <a href="/admin/" class="btn btn-success me-2">Django Admin Panel</a>
-                    <a href="{% url 'profile' %}" class="btn btn-outline-light">Profile</a>
-                </div>
-            </div>
+
+<style>
+  .adm-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 1024px) {
+    .adm-kpi-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 600px) {
+    .adm-kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .adm-kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .adm-kpi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .adm-kpi-val {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .adm-dash-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .adm-dash-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .adm-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .activity-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+  }
+  .activity-row + .activity-row {
+    border-top: 1px solid #f1f5f9;
+  }
+  .avail-stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    font-size: 13px;
+  }
+  .attention-pill {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    text-decoration: none;
+  }
+  .attention-pill:last-child {
+    margin-bottom: 0;
+  }
+</style>
+
+<h1 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">Admin dashboard</h1>
+<p style="margin: 0 0 20px 0; font-size: 13px; color: var(--text-muted);">Overview of users, pharmacies, medicines and system activity.</p>
+
+<div class="adm-kpi-grid">
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-top"><span>Total users</span><i class="bi bi-people"></i></div>
+    <div class="adm-kpi-val">{{ total_users }}</div>
+  </div>
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-top"><span>Participating pharmacies</span><i class="bi bi-shop"></i></div>
+    <div class="adm-kpi-val">{{ participating_pharmacies_count }}</div>
+  </div>
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-top"><span>Medicines listed</span><i class="bi bi-capsule"></i></div>
+    <div class="adm-kpi-val">{{ total_medicines }}</div>
+  </div>
+  <div class="adm-kpi-card">
+    <div class="adm-kpi-top"><span>Updated in last 24 h</span><i class="bi bi-clock-history"></i></div>
+    <div class="adm-kpi-val">{{ updated_last_24h }}</div>
+  </div>
+</div>
+
+<div class="adm-dash-grid">
+  <div class="adm-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <h2 style="margin: 0; font-size: 16px; font-weight: 700;">Recent system activity</h2>
+      <a href="{% url 'admin_system_records' %}" class="btn-outline" style="padding: 6px 12px; font-size: 12px;">View all records</a>
+    </div>
+
+    {% for item in recent_activity %}
+      <div class="activity-row">
+        <i class="bi {{ item.icon }}" style="color: var(--text-muted); margin-top: 2px;"></i>
+        <div>
+          <div style="font-size: 13px; font-weight: 500; color: var(--text-main);">{{ item.title }}</div>
+          <div style="font-size: 12px; color: var(--text-muted);">{{ item.meta|date:"M d, Y · g:i A" }}</div>
         </div>
+      </div>
+    {% empty %}
+      <div style="padding: 20px 0; font-size: 13px; color: var(--text-muted);">No recent activity yet.</div>
+    {% endfor %}
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 16px;">
+    <div class="adm-card">
+      <h2 style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700;">Availability overview</h2>
+      <div class="avail-stat-row">
+        <span class="badge-status badge-available"><i class="bi bi-check-circle"></i> Available</span>
+        <strong>{{ avail_counts.available }}</strong>
+      </div>
+      <div class="avail-stat-row">
+        <span class="badge-status badge-low_stock"><i class="bi bi-exclamation-triangle"></i> Low stock</span>
+        <strong>{{ avail_counts.low_stock }}</strong>
+      </div>
+      <div class="avail-stat-row">
+        <span class="badge-status badge-out_of_stock"><i class="bi bi-x-circle"></i> Out of stock</span>
+        <strong>{{ avail_counts.out_of_stock }}</strong>
+      </div>
+      <div style="margin-top: 10px; font-size: 11px; color: var(--text-muted);">Across all active pharmacies.</div>
     </div>
 
-    <div class="row g-4 mb-4">
-        <div class="col-md-3"><div class="card shadow-sm border-0 border-start border-success border-4"><div class="card-body">
-            <h6 class="text-muted text-uppercase small fw-bold">Medicine Seekers</h6><h2 class="fw-bold mb-0">{{ total_patients }}</h2></div></div></div>
-        <div class="col-md-3"><div class="card shadow-sm border-0 border-start border-primary border-4"><div class="card-body">
-            <h6 class="text-muted text-uppercase small fw-bold">Pharmacists</h6><h2 class="fw-bold mb-0">{{ total_pharmacists }}</h2></div></div></div>
-        <div class="col-md-3"><div class="card shadow-sm border-0 border-start border-info border-4"><div class="card-body">
-            <h6 class="text-muted text-uppercase small fw-bold">Pharmacies</h6><h2 class="fw-bold mb-0">{{ total_pharmacies }}</h2></div></div></div>
-        <div class="col-md-3"><div class="card shadow-sm border-0 border-start border-warning border-4"><div class="card-body">
-            <h6 class="text-muted text-uppercase small fw-bold">Medicine Listings</h6><h2 class="fw-bold mb-0">{{ total_medicines }}</h2></div></div></div>
+    <div class="adm-card">
+      <h2 style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700;">Needs attention</h2>
+      <a href="{% url 'admin_pharmacies' %}?status=inactive" class="attention-pill">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>{{ inactive_pharmacies_count }} pharmac{{ inactive_pharmacies_count|pluralize:"y,ies" }} inactive or awaiting activation.</span>
+      </a>
+      <a href="{% url 'admin_medicines' %}" class="attention-pill">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>{{ stale_listings_count }} listing{{ stale_listings_count|pluralize }} not updated in 7+ days.</span>
+      </a>
     </div>
-
-    <div class="row g-4">
-        <div class="col-md-4"><div class="card shadow-sm border-0 h-100"><div class="card-body">
-            <h5 class="card-title fw-bold">User Management</h5>
-            <p class="card-text text-muted small">View or update registered accounts and roles.</p>
-            <a href="/admin/accounts/user/" class="btn btn-sm btn-success">Manage Users</a>
-        </div></div></div>
-        <div class="col-md-4"><div class="card shadow-sm border-0 h-100"><div class="card-body">
-            <h5 class="card-title fw-bold">Participating Pharmacies</h5>
-            <p class="card-text text-muted small">Activate or deactivate pharmacies shown to seekers.</p>
-            <a href="{% url 'admin_pharmacies' %}" class="btn btn-sm btn-success">Manage Pharmacies</a>
-        </div></div></div>
-        <div class="col-md-4"><div class="card shadow-sm border-0 h-100"><div class="card-body">
-            <h5 class="card-title fw-bold">Medicine Information</h5>
-            <p class="card-text text-muted small">Review, correct or remove medicine listings.</p>
-            <a href="{% url 'admin_medicines' %}" class="btn btn-sm btn-success">Manage Medicines</a>
-        </div></div></div>
-    </div>
+  </div>
 </div>
 {% endblock %}

@@ -1,30 +1,319 @@
-{% extends 'base.html' %}
-{% block title %}Login - Medilynk{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in - Medilynk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f3f6f8;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-shell {
+      width: 100%;
+      max-width: 1040px;
+      min-height: 580px;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(8, 27, 38, 0.08);
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      overflow: hidden;
+    }
+    .auth-form-pane {
+      padding: 48px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: #0f172a;
+      text-decoration: none;
+      margin-bottom: 36px;
+    }
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #0d5c75;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+    .auth-title {
+      margin: 0 0 8px 0;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .auth-subtitle {
+      margin: 0 0 28px 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #64748b;
+    }
+    .alert-banner {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .alert-success {
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #166534;
+    }
+    .alert-danger, .alert-error {
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+    .field-group {
+      margin-bottom: 18px;
+    }
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .forgot-link {
+      font-size: 12px;
+      font-weight: 500;
+      color: #0d5c75;
+      text-decoration: underline;
+    }
+    .forgot-link:hover {
+      color: #083d4f;
+    }
+    .field-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field-input:focus {
+      border-color: #0d5c75;
+      box-shadow: 0 0 0 3px rgba(13, 92, 117, 0.12);
+    }
+    .btn-submit {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #0d5c75;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .btn-submit:hover {
+      background: #09465a;
+    }
+    .auth-hero-pane {
+      position: relative;
+      background: linear-gradient(155deg, #0b556d 0%, #07394a 55%, #052633 100%);
+      color: #ffffff;
+      border-top-left-radius: 260px;
+      border-bottom-left-radius: 260px;
+      padding: 48px 52px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+    }
+    .auth-hero-pane::before {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      top: 18%;
+      right: -60px;
+      pointer-events: none;
+    }
+    .auth-hero-pane::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      bottom: -30px;
+      right: 30px;
+      pointer-events: none;
+    }
+    .hero-heading {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 16px 0;
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      max-width: 340px;
+    }
+    .hero-copy {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 28px 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.85);
+      max-width: 310px;
+    }
+    .btn-ghost-pill {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 34px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-ghost-pill:hover {
+      background: #ffffff;
+      color: #07394a;
+    }
+    @media (max-width: 860px) {
+      .auth-shell {
+        grid-template-columns: 1fr;
+      }
+      .auth-hero-pane {
+        border-radius: 0;
+        padding: 40px 28px;
+      }
+      .auth-form-pane {
+        padding: 36px 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-shell">
+    <!-- Left: Sign in Form -->
+    <div class="auth-form-pane">
+      <a href="{% url 'login' %}" class="brand-row">
+        <span class="brand-badge"><i class="bi bi-capsule"></i></span>
+        <span>Medilynk</span>
+      </a>
 
-{% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-5">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <h4 class="card-title text-center mb-4 fw-bold text-primary">Sign In to Medilynk</h4>
-                {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-                <form method="POST">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label">Username</label>
-                        <input type="text" name="username" class="form-control" required autofocus>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Password</label>
-                        <input type="password" name="password" class="form-control" required>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Login</button>
-                </form>
-                <p class="text-center mt-3 mb-0 small">
-                    Don't have an account? <a href="{% url 'register' %}">Register here</a>
-                </p>
-            </div>
+      <h1 class="auth-title">Sign in</h1>
+      <p class="auth-subtitle">Welcome back. You will be taken to the dashboard for your account role.</p>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert-banner alert-{{ message.tags }}">
+            <i class="bi {% if 'success' in message.tags %}bi-check-circle{% else %}bi-exclamation-circle{% endif %}"></i>
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="field-group">
+          <label for="id_username" class="field-label">Username</label>
+          <input
+            type="text"
+            name="username"
+            id="id_username"
+            value="{{ form.username.value|default:'' }}"
+            placeholder="maria_santos"
+            class="field-input"
+            required
+            autofocus
+          >
         </div>
+
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="id_password" class="field-label" style="margin: 0;">Password</label>
+            <a href="{% url 'forgot_password' %}" id="forgotLink" class="forgot-link">Forgot password?</a>
+          </div>
+          <input
+            type="password"
+            name="password"
+            id="id_password"
+            placeholder="••••••••••••"
+            class="field-input"
+            required
+          >
+        </div>
+
+        <button type="submit" class="btn-submit">Sign in</button>
+      </form>
     </div>
-</div>
-{% endblock %}
+
+    <!-- Right: Teal Curved Hero -->
+    <div class="auth-hero-pane">
+      <h2 class="hero-heading">Connecting you to the medicine you need.</h2>
+      <p class="hero-copy">New to Medilynk? Create a free account and see which pharmacies have your medicine.</p>
+      <a href="{% url 'register' %}" class="btn-ghost-pill">Sign up</a>
+    </div>
+  </div>
+
+  <script>
+    const userField = document.getElementById('id_username');
+    const forgotLink = document.getElementById('forgotLink');
+    if (userField && forgotLink) {
+      userField.addEventListener('input', () => {
+        const val = userField.value.trim();
+        forgotLink.href = val
+          ? "{% url 'forgot_password' %}?u=" + encodeURIComponent(val)
+          : "{% url 'forgot_password' %}";
+      });
+    }
+  </script>
+</body>
+</html>

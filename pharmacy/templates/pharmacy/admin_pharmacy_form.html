@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} - Medilynk{% endblock %}
+{% block content %}
+
+<style>
+  .rx-admin-form-wrap {
+    max-width: 720px;
+  }
+  .rx-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .field-err {
+    font-size: 12px;
+    color: #dc2626;
+    margin-top: 5px;
+    font-weight: 500;
+  }
+  .rx-switch-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-top: 8px;
+  }
+</style>
+
+<div style="font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+  <a href="{% url 'admin_pharmacies' %}" style="color: var(--text-muted); text-decoration: none;">Participating pharmacies</a>
+  <span style="margin: 0 6px;">/</span>
+  <span>{{ breadcrumb_label }}</span>
+</div>
+
+<h1 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">{{ title }}</h1>
+<p style="margin: 0 0 20px 0; font-size: 13px; color: var(--text-muted);">{{ subtitle }}</p>
+
+<div class="rx-admin-form-wrap">
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="rx-panel">
+      <h2 style="margin: 0 0 16px 0; font-size: 16px; font-weight: 700;">Pharmacy information</h2>
+
+      <div style="margin-bottom: 14px;">
+        <label for="id_name" class="form-label">Pharmacy name</label>
+        {{ form.name }}
+        {% for err in form.name.errors %}<div class="field-err">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label for="id_location" class="form-label">General location</label>
+        {{ form.location }}
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px;">Barangay and city only.</div>
+        {% for err in form.location.errors %}<div class="field-err">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label for="id_contact_number" class="form-label">Contact number</label>
+        {{ form.contact_number }}
+        {% for err in form.contact_number.errors %}<div class="field-err">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label for="id_opening_hours" class="form-label">Opening hours</label>
+        {{ form.opening_hours }}
+        {% for err in form.opening_hours.errors %}<div class="field-err">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div class="rx-switch-row">
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-main);">Active on Medilynk</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Inactive pharmacies and their medicines are hidden from seeker search.</div>
+        </div>
+        <input type="checkbox" name="is_active" id="id_is_active" {% if form.is_active.value != False %}checked{% endif %} style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;">
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+      <button type="submit" class="btn-primary">Save pharmacy</button>
+      <a href="{% url 'admin_pharmacies' %}" class="btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
