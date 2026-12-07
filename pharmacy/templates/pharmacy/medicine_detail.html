@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}{{ medicine.name }} - Medilynk{% endblock %}
+{% block content %}
+
+<style>
+  .med-detail-hours {
+    font-size: 12px;
+    margin-top: 3px;
+    color: var(--text-muted);
+  }
+  .med-detail-hours--closed {
+    color: #dc2626;
+    font-weight: 600;
+  }
+</style>
+
+<div style="margin-bottom: 16px; font-size: 13px; color: var(--text-muted);">
+  <a href="{% url 'patient_dashboard' %}" style="color: var(--primary); text-decoration: none; font-weight: 500;">Search medicines</a>
+  <span style="margin: 0 6px;">›</span>
+  <span>{{ medicine.name }}{% if medicine.strength %} {{ medicine.strength }}{% endif %}</span>
+</div>
+
+<div class="card-custom" style="padding: 24px 28px; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+  <div>
+    <h1 style="margin: 0 0 4px 0; font-size: 22px; font-weight: 700;">
+      {{ medicine.name }}{% if medicine.strength %} {{ medicine.strength }}{% endif %}
+    </h1>
+    <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 6px;">
+      Generic name: {{ medicine.generic_name|default:"—" }}
+    </div>
+    <div style="font-size: 13px; color: var(--text-muted);">
+      {{ medicine.description|default:"Ask the pharmacist if you are unsure whether it suits you." }}
+    </div>
+  </div>
+  <div style="text-align: right;">
+    <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted);">Listed at</div>
+    <div style="font-size: 24px; font-weight: 700;">{{ pharmacy_count }} pharmac{{ pharmacy_count|pluralize:"y,ies" }}</div>
+    <div style="font-size: 12px; color: var(--text-muted);">
+      {{ available_count }} available · {{ low_stock_count }} low stock · {{ out_of_stock_count }} out of stock
+    </div>
+  </div>
+</div>
+
+<div class="card-custom" style="padding: 0; overflow: hidden;">
+  <div style="padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+    <h2 style="margin: 0; font-size: 16px; font-weight: 600;">Pharmacies listing this medicine</h2>
+    <span style="font-size: 12px; color: var(--text-muted);">Most recently updated first</span>
+  </div>
+  {% for item in listings %}
+    <div style="padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+      <div>
+        <div style="font-weight: 600; font-size: 14px;">{{ item.pharmacy.name }}</div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+          <i class="bi bi-geo-alt"></i> {{ item.pharmacy.location }}
+        </div>
+        <div class="med-detail-hours {% if 'closed' in item.pharmacy.opening_hours|lower %}med-detail-hours--closed{% endif %}">
+          <i class="bi bi-clock"></i> {{ item.pharmacy.opening_hours|default:"Opening hours not set" }}
+        </div>
+        <div style="font-size: 13px; font-weight: 700; color: var(--primary); margin-top: 4px;">
+          {% if item.price != None %}₱{{ item.price }}{% else %}Price not listed{% endif %}
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+        <span class="badge-status badge-{{ item.status }}">{{ item.get_status_display }}</span>
+        <div style="font-size: 12px; color: var(--text-muted); text-align: right;">
+          <div>{{ item.availability_updated_at|date:"M d, Y · g:i A" }}</div>
+          <div>Updated {{ item.availability_updated_at|timesince }} ago</div>
+        </div>
+        <button type="button" class="btn-outline" onclick="toggleContact('c-{{ item.pk }}')">Contact</button>
+      </div>
+      <div id="c-{{ item.pk }}" style="display: none; width: 100%; background: #f8fafc; border-radius: 8px; padding: 10px 14px; font-size: 13px;">
+        <i class="bi bi-telephone"></i> Contact number: <strong>{{ item.pharmacy.contact_number|default:"Not provided by pharmacy" }}</strong>
+      </div>
+    </div>
+  {% empty %}
+    <div style="padding: 32px; text-align: center; color: var(--text-muted);">No pharmacy listings found.</div>
+  {% endfor %}
+</div>
+
+<script>
+  function toggleContact(id) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = (el.style.display === 'none' || el.style.display === '') ? 'block' : 'none';
+  }
+</script>
+{% endblock %}

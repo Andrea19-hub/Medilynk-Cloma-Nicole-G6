@@ -34,7 +34,7 @@
   </div>
 </form>
 
-<p class="small text-muted">{{ medicines|length }} result{{ medicines|length|pluralize }}. Availability is reported by each pharmacy and may change; it is not a guarantee that stock is on the shelf when you arrive.</p>
+<p class="small text-muted">{{ medicines|length }} result{{ medicines|length|pluralize }}. Availability and opening hours are reported by each pharmacy and may change; it is not a guarantee that stock is on the shelf when you arrive.</p>
 
 <div class="row g-3">
 {% for m in medicines %}
@@ -48,6 +48,9 @@
     <hr class="my-2">
     <p class="mb-0 fw-semibold">{{ m.pharmacy.name }}</p>
     <p class="small text-muted mb-1">{{ m.pharmacy.location }}{% if m.pharmacy.contact_number %} · {{ m.pharmacy.contact_number }}{% endif %}</p>
+    <p class="small mb-1 {% if 'closed' in m.pharmacy.opening_hours|lower %}text-danger fw-semibold{% else %}text-muted{% endif %}">
+      <i class="bi bi-clock"></i> {{ m.pharmacy.opening_hours|default:"Opening hours not set" }}
+    </p>
     <p class="small text-muted mb-0">Last updated {{ m.availability_updated_at|date:"M d, Y h:i A" }} ({{ m.availability_updated_at|timesince }} ago)</p>
   </div></div></div>
 {% empty %}
