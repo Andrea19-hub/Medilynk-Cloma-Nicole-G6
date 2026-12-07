@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Pharmacy profile - Medilynk{% endblock %}
+{% block content %}
+
+<style>
+  .rx-prof-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .rx-prof-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .rx-prof-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .rx-switch-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-top: 8px;
+  }
+  .rx-account-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    font-size: 13px;
+  }
+  .rx-account-row + .rx-account-row {
+    border-top: 1px solid #f1f5f9;
+  }
+</style>
+
+<h1 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">Pharmacy profile</h1>
+<p style="margin: 0 0 20px 0; font-size: 13px; color: var(--text-muted);">This information is shown to seekers next to each medicine you list.</p>
+
+<div class="rx-prof-grid">
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="rx-prof-card">
+      <h2 style="margin: 0 0 16px 0; font-size: 16px; font-weight: 700;">Pharmacy information</h2>
+
+      <div style="margin-bottom: 14px;">
+        <label for="id_name" class="form-label">Pharmacy name</label>
+        {{ form.name }}
+        {% for err in form.name.errors %}<div style="font-size: 12px; color: #dc2626; margin-top: 4px;">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label for="id_location" class="form-label">General location</label>
+        {{ form.location }}
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 5px;">Barangay and city only. Shown to seekers instead of a full street address.</div>
+        {% for err in form.location.errors %}<div style="font-size: 12px; color: #dc2626; margin-top: 4px;">{{ err }}</div>{% endfor %}
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label for="id_contact_number" class="form-label">Contact number</label>
+        {{ form.contact_number }}
+      </div>
+
+      <div class="rx-switch-row">
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-main);">Show my pharmacy to seekers</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Turn off to hide all your listings from search.</div>
+        </div>
+        <input type="checkbox" name="is_active" id="id_is_active" {% if form.is_active.value != False %}checked{% endif %} style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;">
+      </div>
+    </div>
+
+    <div class="rx-prof-card">
+      <h2 style="margin: 0 0 4px 0; font-size: 16px; font-weight: 700;">Opening hours</h2>
+      <p style="margin: 0 0 14px 0; font-size: 12px; color: var(--text-muted);">Shown to seekers on search results and medicine details.</p>
+
+      <label for="id_opening_hours" class="form-label">Schedule summary</label>
+      {{ form.opening_hours }}
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+        Update these on holidays or when your hours change. Medilynk does not guarantee a pharmacy is open.
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+      <button type="submit" class="btn-primary">Save profile</button>
+      <a href="{% url 'pharmacy_dashboard' %}" class="btn-outline">Cancel</a>
+    </div>
+  </form>
+
+  <div class="rx-prof-card">
+    <h2 style="margin: 0 0 14px 0; font-size: 16px; font-weight: 700;">Login account</h2>
+
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+      <div style="width: 38px; height: 38px; border-radius: 50%; background: #e0f2fe; color: #0369a1; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center;">
+        {{ user.username|slice:":2"|upper }}
+      </div>
+      <div>
+        <div style="font-weight: 700; font-size: 14px;">{{ user.username }}</div>
+        <div style="font-size: 12px; color: var(--text-muted);">{{ user.email|default:"—" }}</div>
+      </div>
+    </div>
+
+    <div class="rx-account-row">
+      <span style="color: var(--text-muted);">Role</span>
+      <span style="background: #e2e8f0; color: #334155; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 8px;">Pharmacy</span>
+    </div>
+
+    <div class="rx-account-row" style="margin-bottom: 14px;">
+      <span style="color: var(--text-muted);">Member since</span>
+      <strong>{{ user.date_joined|date:"M d, Y" }}</strong>
+    </div>
+
+    <a href="{% url 'forgot_password' %}?u={{ user.username|urlencode }}" class="btn-outline" style="padding: 6px 12px; font-size: 12px;">
+      Change password
+    </a>
+  </div>
+</div>
+{% endblock %}

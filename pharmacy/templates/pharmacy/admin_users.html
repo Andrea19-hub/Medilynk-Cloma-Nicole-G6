@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% block title %}Users - Medilynk{% endblock %}
+{% block content %}
+
+<style>
+  .adm-page-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .adm-filter-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 820px) {
+    .adm-filter-bar {
+      grid-template-columns: 1fr;
+    }
+  }
+  .adm-table-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .adm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .adm-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+  }
+  .adm-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .adm-table tr:last-child td {
+    border-bottom: none;
+  }
+  .u-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+</style>
+
+<div class="adm-page-head">
+  <div>
+    <h1 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">Users</h1>
+    <p style="margin: 0; font-size: 13px; color: var(--text-muted);">Manage medicine seeker, pharmacy and admin accounts.</p>
+  </div>
+  <a href="{% url 'register' %}" class="btn-primary">
+    <i class="bi bi-plus-lg"></i> Add user
+  </a>
+</div>
+
+<form method="get" class="adm-filter-bar">
+  <div>
+    <label for="uSearch" class="form-label" style="font-size: 12px; color: var(--text-muted);">Search</label>
+    <input id="uSearch" type="text" name="q" value="{{ q }}" placeholder="Username or email" class="form-control">
+  </div>
+  <div>
+    <label for="uRole" class="form-label" style="font-size: 12px; color: var(--text-muted);">Role</label>
+    <select id="uRole" name="role" class="form-control">
+      <option value="">All roles</option>
+      <option value="seeker" {% if role == 'seeker' %}selected{% endif %}>Medicine seeker</option>
+      <option value="pharmacy" {% if role == 'pharmacy' %}selected{% endif %}>Pharmacy</option>
+      <option value="admin" {% if role == 'admin' %}selected{% endif %}>Administrator</option>
+    </select>
+  </div>
+  <div>
+    <label for="uStatus" class="form-label" style="font-size: 12px; color: var(--text-muted);">Status</label>
+    <select id="uStatus" name="status" class="form-control">
+      <option value="">All statuses</option>
+      <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+      <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+    </select>
+  </div>
+  <button type="submit" class="btn-outline">Apply</button>
+</form>
+
+<div class="adm-table-card">
+  <div style="overflow-x: auto;">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users_list %}
+          <tr>
+            <td>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span class="u-avatar">{{ u.username|slice:":2"|upper }}</span>
+                <div>
+                  <div style="font-weight: 700; color: var(--text-main);">{{ u.username }}</div>
+                  <div style="font-size: 12px; color: var(--text-muted);">{{ u.email|default:"—" }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span style="background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 7px;">
+                {% if u.role == 'admin' %}Administrator{% elif u.role == 'pharmacy' %}Pharmacy{% else %}Medicine seeker{% endif %}
+              </span>
+            </td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge-status badge-available">Active</span>
+              {% else %}
+                <span style="background: #f1f5f9; color: #475569; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 7px;">Inactive</span>
+              {% endif %}
+            </td>
+            <td style="color: var(--text-muted);">{{ u.date_joined|date:"M d, Y" }}</td>
+            <td style="text-align: right; white-space: nowrap;">
+              {% if u.pk != user.pk %}
+                <form method="post" action="{% url 'admin_user_toggle' u.pk %}" style="display: inline; margin: 0;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-outline" style="padding: 4px 10px; font-size: 11px;">
+                    {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </form>
+                <form method="post" action="{% url 'admin_user_delete' u.pk %}" style="display: inline; margin: 0;" onsubmit="return confirm('Delete user {{ u.username }}?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-outline" style="padding: 4px 10px; font-size: 11px; color: #dc2626;">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              {% else %}
+                <span style="font-size: 12px; color: var(--text-muted);">Current admin</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 32px; color: var(--text-muted);">No users found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="padding: 14px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); flex-wrap: wrap; gap: 10px;">
+    <div>Showing {{ page_obj.start_index|default:0 }} to {{ page_obj.end_index|default:0 }} of {{ total_filtered }} users</div>
+    <div style="display: flex; gap: 8px;">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&role={{ role }}&status={{ status }}" class="btn-outline" style="padding: 5px 12px; font-size: 12px;">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&role={{ role }}&status={{ status }}" class="btn-outline" style="padding: 5px 12px; font-size: 12px;">Next</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

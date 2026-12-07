@@ -1,35 +1,348 @@
 {% extends 'base.html' %}
-{% block title %}My Profile - Medilynk{% endblock %}
-
+{% block title %}My profile - Medilynk{% endblock %}
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <h3 class="fw-bold text-primary mb-3">Account Profile</h3>
-                <p class="text-muted">Manage your personal information and contact details.</p>
-                {% if user.profile_picture %}
-                    <img src="{{ user.profile_picture.url }}" alt="Profile photo" class="rounded-circle mb-3" style="width:96px;height:96px;object-fit:cover;">
-                {% endif %}
-                <hr>
 
-                <form method="POST" enctype="multipart/form-data">
-                    {% csrf_token %}
-                    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-                    {% for field in form %}
-                        <div class="mb-3">
-                            <label class="form-label">{{ field.label }}</label>
-                            {{ field }}
-                            {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-                        </div>
-                    {% endfor %}
-                    <div class="d-flex justify-content-between align-items-center mt-4">
-                        <button type="submit" class="btn btn-primary px-4">Save Changes</button>
-                        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+<style>
+  .profile-header {
+    margin-bottom: 20px;
+  }
+  .profile-title {
+    margin: 0 0 4px 0;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.02em;
+  }
+  .profile-subtitle {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .profile-saved-banner {
+    background: #dcfce7;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .profile-error-banner {
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .profile-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .profile-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .profile-section-title {
+    margin: 0 0 18px 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .avatar-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .avatar-circle {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 700;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .two-col-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 600px) {
+    .two-col-fields {
+      grid-template-columns: 1fr;
+    }
+  }
+  .field-wrap {
+    margin-bottom: 16px;
+  }
+  .field-lbl {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 6px;
+  }
+  .field-lbl span {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+  .field-note {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 5px;
+    line-height: 1.4;
+  }
+  .profile-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .account-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    font-size: 13px;
+  }
+  .account-meta-row + .account-meta-row {
+    border-top: 1px solid #f1f5f9;
+  }
+  .role-chip {
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+  }
+  .privacy-callout {
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #1e40af;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 12px;
+    line-height: 1.5;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+</style>
+
+<div class="profile-header">
+  <h1 class="profile-title">My profile</h1>
+  <p class="profile-subtitle">Manage your account details and password.</p>
 </div>
+
+{% if messages %}
+  {% for message in messages %}
+    {% if 'success' in message.tags %}
+      <div class="profile-saved-banner">
+        <i class="bi bi-check-circle"></i>
+        <span>{{ message }}</span>
+      </div>
+    {% else %}
+      <div class="profile-error-banner">
+        <i class="bi bi-exclamation-circle"></i>
+        <span>{{ message }}</span>
+      </div>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+<div class="profile-grid">
+  <!-- Left: Personal Details -->
+  <div class="profile-card">
+    <h2 class="profile-section-title">Personal details</h2>
+
+    <form method="post" enctype="multipart/form-data" id="profileForm" novalidate>
+      {% csrf_token %}
+
+      <div class="avatar-row">
+        <div class="avatar-circle" id="avatarPreview">
+          {% if user.avatar %}
+            <img src="{{ user.avatar.url }}" alt="{{ user.username }}">
+          {% else %}
+            {{ user.username|slice:":2"|upper }}
+          {% endif %}
+        </div>
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            {{ form.avatar }}
+            <button type="button" class="btn-outline" style="padding: 6px 12px; font-size: 12px;" onclick="document.getElementById('id_avatar').click();">
+              <i class="bi bi-upload"></i> Upload photo
+            </button>
+            <button type="submit" name="remove_avatar" value="1" class="btn-outline" style="padding: 6px 12px; font-size: 12px;">
+              Remove
+            </button>
+          </div>
+          <div class="field-note">JPG or PNG, up to 2 MB.</div>
+        </div>
+      </div>
+
+      <div class="two-col-fields">
+        <div class="field-wrap">
+          <label for="id_first_name" class="field-lbl">First name</label>
+          <input
+            type="text"
+            name="first_name"
+            id="id_first_name"
+            value="{{ form.first_name.value|default:'' }}"
+            placeholder="Maria"
+            class="form-control"
+          >
+        </div>
+
+        <div class="field-wrap">
+          <label for="id_last_name" class="field-lbl">Last name</label>
+          <input
+            type="text"
+            name="last_name"
+            id="id_last_name"
+            value="{{ form.last_name.value|default:'' }}"
+            placeholder="Santos"
+            class="form-control"
+          >
+        </div>
+      </div>
+
+      <div class="field-wrap">
+        <label for="id_email" class="field-lbl">Email</label>
+        <input
+          type="email"
+          name="email"
+          id="id_email"
+          value="{{ form.email.value|default:'' }}"
+          placeholder="maria.santos@example.com"
+          class="form-control"
+        >
+        {% for err in form.email.errors %}
+          <div class="field-note" style="color: #dc2626;">{{ err }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="two-col-fields">
+        <div class="field-wrap">
+          <label for="id_phone_number" class="field-lbl">Phone number <span>(optional)</span></label>
+          <input
+            type="text"
+            name="phone_number"
+            id="id_phone_number"
+            value="{{ form.phone_number.value|default:'' }}"
+            placeholder="+63 917 555 0123"
+            class="form-control"
+          >
+        </div>
+
+        <div class="field-wrap">
+          <label for="id_area" class="field-lbl">Your area <span>(optional)</span></label>
+          <input
+            type="text"
+            name="area"
+            id="id_area"
+            value="{{ form.area.value|default:'' }}"
+            placeholder="Lahug, Cebu City"
+            class="form-control"
+          >
+          <div class="field-note">Used to suggest nearby pharmacies. Barangay and city only.</div>
+        </div>
+      </div>
+
+      <div class="profile-actions">
+        <button type="submit" class="btn-primary">Save changes</button>
+        <a href="{% url 'patient_dashboard' %}" class="btn-outline">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Right: Account, Password, Privacy -->
+  <div style="display: flex; flex-direction: column; gap: 16px;">
+    <div class="profile-card">
+      <h2 class="profile-section-title" style="margin-bottom: 14px;">Account</h2>
+
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 14px;">
+        <div class="avatar-circle" style="width: 38px; height: 38px; font-size: 13px;">
+          {{ user.username|slice:":2"|upper }}
+        </div>
+        <div>
+          <div style="font-weight: 700; font-size: 14px; color: var(--text-main);">{{ user.username }}</div>
+          <div style="font-size: 12px; color: var(--text-muted);">Username cannot be changed</div>
+        </div>
+      </div>
+
+      <div class="account-meta-row">
+        <span style="color: var(--text-muted);">Role</span>
+        <span class="role-chip">{{ role_label }}</span>
+      </div>
+
+      <div class="account-meta-row">
+        <span style="color: var(--text-muted);">Member since</span>
+        <strong style="color: var(--text-main);">{{ user.date_joined|date:"M d, Y" }}</strong>
+      </div>
+    </div>
+
+    <div class="profile-card">
+      <h2 class="profile-section-title" style="margin-bottom: 6px;">Password</h2>
+      <p style="margin: 0 0 14px 0; font-size: 13px; color: var(--text-muted);">
+        Change it any time to keep your account secure.
+      </p>
+      <a href="{% url 'forgot_password' %}?u={{ user.username|urlencode }}" class="btn-outline">
+        <i class="bi bi-key"></i> Change password
+      </a>
+    </div>
+
+    <div class="privacy-callout">
+      <i class="bi bi-info-circle" style="font-size: 15px; flex-shrink: 0; margin-top: 1px;"></i>
+      <span>Medilynk shows only medicine availability. We never share your details with pharmacies.</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const avatarInput = document.getElementById('id_avatar');
+  const avatarPreview = document.getElementById('avatarPreview');
+  if (avatarInput && avatarPreview) {
+    avatarInput.addEventListener('change', () => {
+      const file = avatarInput.files && avatarInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        avatarPreview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+</script>
 {% endblock %}

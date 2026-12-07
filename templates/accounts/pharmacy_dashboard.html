@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+{% block title %}{{ pharmacy.name|default:"Pharmacy Dashboard" }} - Medilynk{% endblock %}
+{% block content %}
+
+<style>
+  .rx-dash-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .rx-dash-title {
+    margin: 0 0 4px 0;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.02em;
+  }
+  .rx-dash-sub {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .rx-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 1024px) {
+    .rx-kpi-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 600px) {
+    .rx-kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .rx-kpi-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .rx-kpi-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .rx-kpi-val {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.1;
+  }
+  .rx-main-grid {
+    display: grid;
+    grid-template-columns: 1.65fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .rx-main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .rx-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .rx-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .rx-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .rx-table td {
+    padding: 12px 8px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .rx-table tr:last-child td {
+    border-bottom: none;
+  }
+  .stale-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  .stale-row + .stale-row {
+    border-top: 1px solid #f1f5f9;
+  }
+  .active-pill {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .inactive-pill {
+    display: inline-block;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+</style>
+
+{% if not pharmacy %}
+  <div class="rx-card" style="padding: 36px; text-align: center;">
+    <h1 class="rx-dash-title" style="margin-bottom: 8px;">Set up your pharmacy profile</h1>
+    <p class="rx-dash-sub" style="margin-bottom: 18px;">Add your pharmacy name, location, and hours before listing medicines.</p>
+    <a href="{% url 'my_pharmacy' %}" class="btn-primary">Set up pharmacy</a>
+  </div>
+{% else %}
+  <div class="rx-dash-head">
+    <div>
+      <h1 class="rx-dash-title">{{ pharmacy.name }}</h1>
+      <p class="rx-dash-sub">
+        {{ pharmacy.location }}
+        {% if latest_update %} · Last availability update {{ latest_update|date:"M d, Y · g:i A" }}{% endif %}
+      </p>
+    </div>
+    <a href="{% url 'medicine_create' %}" class="btn-primary">
+      <i class="bi bi-plus-lg"></i> Add medicine
+    </a>
+  </div>
+
+  <div class="rx-kpi-grid">
+    <div class="rx-kpi-card">
+      <div class="rx-kpi-top"><span>Medicines listed</span><i class="bi bi-capsule"></i></div>
+      <div class="rx-kpi-val">{{ total }}</div>
+    </div>
+    <div class="rx-kpi-card">
+      <div class="rx-kpi-top"><span>Available</span><i class="bi bi-check-circle" style="color: #16a34a;"></i></div>
+      <div class="rx-kpi-val">{{ available }}</div>
+    </div>
+    <div class="rx-kpi-card">
+      <div class="rx-kpi-top"><span>Low stock</span><i class="bi bi-exclamation-triangle" style="color: #d97706;"></i></div>
+      <div class="rx-kpi-val">{{ low_stock }}</div>
+    </div>
+    <div class="rx-kpi-card">
+      <div class="rx-kpi-top"><span>Out of stock</span><i class="bi bi-x-circle" style="color: #dc2626;"></i></div>
+      <div class="rx-kpi-val">{{ out_of_stock }}</div>
+    </div>
+  </div>
+
+  <div class="rx-main-grid">
+    <div class="rx-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h2 style="margin: 0; font-size: 16px; font-weight: 700;">Recently updated</h2>
+        <a href="{% url 'pharmacist_medicines' %}" class="btn-outline" style="padding: 6px 12px; font-size: 12px;">View all medicines</a>
+      </div>
+
+      <table class="rx-table">
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Status</th>
+            <th>Last updated</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in recent_medicines %}
+            <tr>
+              <td>
+                <div style="font-weight: 600; color: var(--text-main);">
+                  {{ m.name }}{% if m.strength %} {{ m.strength }}{% endif %}
+                  {% if m.price != None %}<span style="color: var(--primary); font-weight: 700; margin-left: 6px;">₱{{ m.price }}</span>{% endif %}
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted);">{{ m.generic_name|default:"—" }}</div>
+              </td>
+              <td>
+                <span class="badge-status badge-{{ m.status }}">{{ m.get_status_display }}</span>
+              </td>
+              <td style="font-size: 12px; color: var(--text-muted);">
+                {{ m.availability_updated_at|date:"M d, Y · g:i A" }}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="3" style="text-align: center; padding: 28px; color: var(--text-muted);">No medicines listed yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+      <div class="rx-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 700;">Needs an update</h2>
+          <span style="background: #fef3c7; color: #92400e; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px;">
+            {{ needs_update_count }}
+          </span>
+        </div>
+        <p style="margin: 0 0 12px 0; font-size: 12px; color: var(--text-muted);">
+          Not updated in 3 or more days. Seekers see a "may be outdated" note on these.
+        </p>
+
+        {% for m in needs_update_medicines %}
+          <div class="stale-row">
+            <div>
+              <div style="font-weight: 600; font-size: 13px; color: var(--text-main);">
+                {{ m.name }}{% if m.strength %} {{ m.strength }}{% endif %}
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted);">
+                Last updated {{ m.availability_updated_at|timesince }} ago
+              </div>
+            </div>
+            <form method="post" action="{% url 'medicine_status' m.pk %}" style="margin: 0;">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="available">
+              <input type="hidden" name="next" value="{% url 'pharmacy_dashboard' %}">
+              <button type="submit" class="btn-outline" style="padding: 5px 10px; font-size: 12px;">Update</button>
+            </form>
+          </div>
+        {% empty %}
+          <div style="font-size: 12px; color: var(--text-muted); padding: 8px 0;">All listings are up to date.</div>
+        {% endfor %}
+      </div>
+
+      <div class="rx-card">
+        <h2 style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700;">Pharmacy details</h2>
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+          <i class="bi bi-geo-alt"></i> {{ pharmacy.location }}
+        </div>
+        {% if pharmacy.opening_hours %}
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 8px;">
+            <i class="bi bi-clock"></i> {{ pharmacy.opening_hours }}
+          </div>
+        {% endif %}
+        {% if pharmacy.contact_number %}
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
+            <i class="bi bi-telephone"></i> {{ pharmacy.contact_number }}
+          </div>
+        {% endif %}
+
+        <div>
+          {% if pharmacy.is_active %}
+            <span class="active-pill">Active and visible to seekers</span>
+          {% else %}
+            <span class="inactive-pill">Hidden from seekers</span>
+          {% endif %}
+        </div>
+
+        <a href="{% url 'my_pharmacy' %}" class="btn-outline" style="padding: 6px 12px; font-size: 12px;">Edit profile</a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,29 +1,396 @@
-{% extends 'base.html' %}
-{% block title %}Register - Medilynk{% endblock %}
-
-{% block content %}
-<div class="row justify-content-center mt-4">
-    <div class="col-md-6">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <h4 class="card-title text-center mb-4 fw-bold text-primary">Create Account</h4>
-                <form method="POST">
-                    {% csrf_token %}
-                    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-                    {% for field in form %}
-                        <div class="mb-3">
-                            <label class="form-label">{{ field.label }}</label>
-                            {{ field }}
-                            {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-                        </div>
-                    {% endfor %}
-                    <button type="submit" class="btn btn-primary w-100">Register</button>
-                </form>
-                <p class="text-center mt-3 mb-0 small">
-                    Already have an account? <a href="{% url 'login' %}">Login here</a>
-                </p>
-            </div>
-        </div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create your account - Medilynk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f3f6f8;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-shell {
+      width: 100%;
+      max-width: 1060px;
+      min-height: 680px;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 20px 50px rgba(8, 27, 38, 0.08);
+      display: grid;
+      grid-template-columns: 0.95fr 1.15fr;
+      overflow: hidden;
+    }
+    .auth-hero-pane {
+      position: relative;
+      background: linear-gradient(160deg, #0b556d 0%, #07394a 55%, #052633 100%);
+      color: #ffffff;
+      border-top-right-radius: 280px;
+      border-bottom-right-radius: 280px;
+      padding: 48px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+    }
+    .auth-hero-pane::before {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      top: 10%;
+      left: -60px;
+      pointer-events: none;
+    }
+    .auth-hero-pane::after {
+      content: "";
+      position: absolute;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      bottom: -30px;
+      left: 24px;
+      pointer-events: none;
+    }
+    .hero-heading {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 16px 0;
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      max-width: 330px;
+    }
+    .hero-copy {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 28px 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.85);
+      max-width: 310px;
+    }
+    .btn-ghost-pill {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 36px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-ghost-pill:hover {
+      background: #ffffff;
+      color: #07394a;
+    }
+    .auth-form-pane {
+      padding: 40px 56px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: #0f172a;
+      text-decoration: none;
+      margin-bottom: 24px;
+    }
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #0d5c75;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+    .auth-title {
+      margin: 0 0 6px 0;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .auth-subtitle {
+      margin: 0 0 18px 0;
+      font-size: 13px;
+      color: #64748b;
+    }
+    .alert-error-box {
+      background: #fee2e2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .role-card {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #ffffff;
+      transition: all 0.15s ease;
+    }
+    .role-card.active {
+      border-color: #0d5c75;
+      background: #f0f9ff;
+    }
+    .role-radio {
+      margin-top: 2px;
+      accent-color: #0d5c75;
+    }
+    .role-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+    .role-card-desc {
+      font-size: 11px;
+      line-height: 1.4;
+      color: #64748b;
+    }
+    .field-group {
+      margin-bottom: 14px;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+    .field-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #0f172a;
+      background: #ffffff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field-input:focus {
+      border-color: #0d5c75;
+      box-shadow: 0 0 0 3px rgba(13, 92, 117, 0.12);
+    }
+    .field-input.has-error {
+      border-color: #dc2626;
+      background: #fffafa;
+    }
+    .field-hint {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 5px;
+    }
+    .field-error {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: #dc2626;
+      margin-top: 5px;
+      font-weight: 500;
+    }
+    .btn-submit {
+      width: 100%;
+      margin-top: 8px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #0d5c75;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .btn-submit:hover {
+      background: #09465a;
+    }
+    @media (max-width: 860px) {
+      .auth-shell {
+        grid-template-columns: 1fr;
+      }
+      .auth-hero-pane {
+        border-radius: 0;
+        padding: 36px 24px;
+      }
+      .auth-form-pane {
+        padding: 32px 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-shell">
+    <!-- Left: Teal Curved Hero -->
+    <div class="auth-hero-pane">
+      <h2 class="hero-heading">Connecting you to the medicine you need.</h2>
+      <p class="hero-copy">Already have an account? Sign in to search availability or update your pharmacy listings.</p>
+      <a href="{% url 'login' %}" class="btn-ghost-pill">Sign in</a>
     </div>
-</div>
-{% endblock %}
+
+    <!-- Right: Create Account Form -->
+    <div class="auth-form-pane">
+      <a href="{% url 'login' %}" class="brand-row">
+        <span class="brand-badge"><i class="bi bi-capsule"></i></span>
+        <span>Medilynk</span>
+      </a>
+
+      <h1 class="auth-title">Create your account</h1>
+      <p class="auth-subtitle">Choose how you will use Medilynk.</p>
+
+      {% if form.errors %}
+        <div class="alert-error-box">
+          <i class="bi bi-exclamation-circle"></i>
+          <span>Please fix the errors below.</span>
+        </div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="field-label">I am a</div>
+        <div class="role-grid">
+          <label class="role-card {% if role == 'seeker' %}active{% endif %}" id="card-seeker">
+            <input type="radio" name="role" value="seeker" class="role-radio" {% if role == 'seeker' %}checked{% endif %} onchange="selectRole('seeker')">
+            <div>
+              <div class="role-card-title">Medicine seeker</div>
+              <div class="role-card-desc">Search which pharmacies have a medicine.</div>
+            </div>
+          </label>
+
+          <label class="role-card {% if role == 'pharmacy' %}active{% endif %}" id="card-pharmacy">
+            <input type="radio" name="role" value="pharmacy" class="role-radio" {% if role == 'pharmacy' %}checked{% endif %} onchange="selectRole('pharmacy')">
+            <div>
+              <div class="role-card-title">Pharmacy</div>
+              <div class="role-card-desc">List medicines and update availability.</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="field-group">
+          <label for="id_username" class="field-label">Username</label>
+          <input
+            type="text"
+            name="username"
+            id="id_username"
+            value="{{ form.username.value|default:'' }}"
+            placeholder="maria_santos"
+            class="field-input {% if form.username.errors %}has-error{% endif %}"
+            required
+          >
+          {% for err in form.username.errors %}
+            <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="field-group">
+          <label for="id_email" class="field-label">Email</label>
+          <input
+            type="email"
+            name="email"
+            id="id_email"
+            value="{{ form.email.value|default:'' }}"
+            placeholder="maria@example.com"
+            class="field-input {% if form.email.errors %}has-error{% endif %}"
+            required
+          >
+          {% for err in form.email.errors %}
+            <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="field-group">
+          <label for="id_password1" class="field-label">Password</label>
+          <input
+            type="password"
+            name="password1"
+            id="id_password1"
+            placeholder="••••••••••••"
+            class="field-input {% if form.password1.errors %}has-error{% endif %}"
+            required
+          >
+          <div class="field-hint">At least 8 characters. Avoid common passwords.</div>
+          {% for err in form.password1.errors %}
+            <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <div class="field-group">
+          <label for="id_password2" class="field-label">Confirm password</label>
+          <input
+            type="password"
+            name="password2"
+            id="id_password2"
+            placeholder="••••••••••••"
+            class="field-input {% if form.password2.errors %}has-error{% endif %}"
+            required
+          >
+          {% for err in form.password2.errors %}
+            <div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ err }}</div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" class="btn-submit">Create account</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function selectRole(role) {
+      document.getElementById('card-seeker').classList.toggle('active', role === 'seeker');
+      document.getElementById('card-pharmacy').classList.toggle('active', role === 'pharmacy');
+    }
+  </script>
+</body>
+</html>
