@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}System records - Medilynk{% endblock %}
+{% block content %}
+
+<style>
+  .adm-page-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .adm-filter-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 820px) {
+    .adm-filter-bar {
+      grid-template-columns: 1fr;
+    }
+  }
+  .adm-table-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .adm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .adm-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+  }
+  .adm-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .adm-table tr:last-child td {
+    border-bottom: none;
+  }
+  .rec-type-pill {
+    background: #f1f5f9;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+</style>
+
+<div class="adm-page-head">
+  <div>
+    <h1 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">System records</h1>
+    <p style="margin: 0; font-size: 13px; color: var(--text-muted);">A log of registrations, sign-ins, availability updates and admin changes.</p>
+  </div>
+  <a href="?q={{ q }}&type={{ record_type }}&range={{ date_range }}&export=csv" class="btn-outline">
+    <i class="bi bi-download"></i> Export CSV
+  </a>
+</div>
+
+<form method="get" class="adm-filter-bar">
+  <div>
+    <label for="rSearch" class="form-label" style="font-size: 12px; color: var(--text-muted);">Search</label>
+    <input id="rSearch" type="text" name="q" value="{{ q }}" placeholder="User, medicine or pharmacy" class="form-control">
+  </div>
+  <div>
+    <label for="rType" class="form-label" style="font-size: 12px; color: var(--text-muted);">Type</label>
+    <select id="rType" name="type" class="form-control">
+      <option value="all" {% if record_type == 'all' %}selected{% endif %}>All records</option>
+      <option value="Status change" {% if record_type == 'Status change' %}selected{% endif %}>Status change</option>
+      <option value="Registration" {% if record_type == 'Registration' %}selected{% endif %}>Registration</option>
+    </select>
+  </div>
+  <div>
+    <label for="rRange" class="form-label" style="font-size: 12px; color: var(--text-muted);">Date range</label>
+    <select id="rRange" name="range" class="form-control">
+      <option value="24h" {% if date_range == '24h' %}selected{% endif %}>Last 24 hours</option>
+      <option value="7d" {% if date_range == '7d' %}selected{% endif %}>Last 7 days</option>
+      <option value="30d" {% if date_range == '30d' %}selected{% endif %}>Last 30 days</option>
+      <option value="all" {% if date_range == 'all' %}selected{% endif %}>All time</option>
+    </select>
+  </div>
+  <button type="submit" class="btn-outline">Apply</button>
+</form>
+
+<div class="adm-table-card">
+  <div style="overflow-x: auto;">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Date and time</th>
+          <th>Performed by</th>
+          <th>Type</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+          <tr>
+            <td style="color: var(--text-muted); white-space: nowrap;">{{ r.dt|date:"M d, Y · g:i A" }}</td>
+            <td>
+              <div style="font-weight: 700; color: var(--text-main);">{{ r.actor }}</div>
+              <div style="font-size: 12px; color: var(--text-muted);">{{ r.actor_role }}</div>
+            </td>
+            <td><span class="rec-type-pill">{{ r.type }}</span></td>
+            <td style="color: var(--text-main);">{{ r.details }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="4" style="text-align: center; padding: 32px; color: var(--text-muted);">No system records found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="padding: 14px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); flex-wrap: wrap; gap: 10px;">
+    <div>Showing {{ page_obj.start_index|default:0 }} to {{ page_obj.end_index|default:0 }} of {{ total_filtered }} records</div>
+    <div style="display: flex; gap: 8px;">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&type={{ record_type }}&range={{ date_range }}" class="btn-outline" style="padding: 5px 12px; font-size: 12px;">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&type={{ record_type }}&range={{ date_range }}" class="btn-outline" style="padding: 5px 12px; font-size: 12px;">Next</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

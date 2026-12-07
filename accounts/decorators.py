@@ -10,12 +10,19 @@ def is_admin(user):
 
 
 def effective_role(user):
-    return 'admin' if is_admin(user) else getattr(user, 'role', None)
+    if is_admin(user):
+        return 'admin'
+    role = getattr(user, 'role', None)
+    if role in ('pharmacy', 'pharmacist', 'owner'):
+        return 'pharmacy'
+    return role
 
 
 def home_for(user):
-    return {'admin': 'admin_dashboard', 'pharmacist': 'pharmacist_dashboard'}.get(
-        effective_role(user), 'patient_dashboard')
+    return {
+        'admin': 'admin_dashboard',
+        'pharmacy': 'pharmacy_dashboard',
+    }.get(effective_role(user), 'patient_dashboard')
 
 
 def role_required(*roles):

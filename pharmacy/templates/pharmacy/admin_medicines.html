@@ -1,25 +1,143 @@
 {% extends 'base.html' %}
-{% block title %}All Medicines - Medilynk{% endblock %}
+{% block title %}Medicine information - Medilynk{% endblock %}
 {% block content %}
-<h3 class="fw-bold text-primary mb-3">All Medicine Listings</h3>
-<form class="d-flex mb-3" method="get">
-  <input name="q" value="{{ q }}" class="form-control me-2" placeholder="Search by medicine or pharmacy">
-  <button class="btn btn-outline-primary">Search</button>
+
+<style>
+  .adm-filter-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 820px) {
+    .adm-filter-bar {
+      grid-template-columns: 1fr;
+    }
+  }
+  .adm-table-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .adm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .adm-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    background: #f8fafc;
+  }
+  .adm-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  .adm-table tr:last-child td {
+    border-bottom: none;
+  }
+</style>
+
+<h1 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">Medicine information</h1>
+<p style="margin: 0 0 20px 0; font-size: 13px; color: var(--text-muted);">Review or remove medicine listings across all pharmacies.</p>
+
+<form method="get" class="adm-filter-bar">
+  <div>
+    <label for="mSearch" class="form-label" style="font-size: 12px; color: var(--text-muted);">Search</label>
+    <input id="mSearch" type="text" name="q" value="{{ q }}" placeholder="Medicine or generic name" class="form-control">
+  </div>
+  <div>
+    <label for="mRx" class="form-label" style="font-size: 12px; color: var(--text-muted);">Pharmacy</label>
+    <select id="mRx" name="pharmacy" class="form-control">
+      <option value="">All pharmacies</option>
+      {% for p in pharmacies %}
+        <option value="{{ p.pk }}" {% if pharmacy_id == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="mSt" class="form-label" style="font-size: 12px; color: var(--text-muted);">Status</label>
+    <select id="mSt" name="status" class="form-control">
+      <option value="">All statuses</option>
+      {% for val, label in statuses %}
+        <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn-outline">Apply</button>
 </form>
-<div class="table-responsive card shadow-sm border-0"><table class="table mb-0 align-middle">
-<thead><tr><th>Medicine</th><th>Pharmacy</th><th>Availability</th><th>Last updated</th><th></th></tr></thead>
-{% for m in medicines %}
-<tr>
-  <td>{{ m.name }} {{ m.strength }}<div class="small text-muted">{{ m.generic_name }}</div></td>
-  <td>{{ m.pharmacy.name }}<div class="small text-muted">{{ m.pharmacy.location }}</div></td>
-  <td><span class="badge bg-{{ m.badge }}">{{ m.get_status_display }}</span></td>
-  <td class="small">{{ m.availability_updated_at|date:"M d, Y h:i A" }}</td>
-  <td class="text-end">
-    <a href="{% url 'admin_medicine_edit' m.id %}" class="btn btn-sm btn-outline-primary">Edit</a>
-    <form method="post" action="{% url 'admin_medicine_delete' m.id %}" class="d-inline" onsubmit="return confirm('Delete this listing?')">{% csrf_token %}
-      <button class="btn btn-sm btn-outline-danger">Delete</button></form>
-  </td>
-</tr>
-{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No medicine listings.</td></tr>{% endfor %}
-</table></div>
+
+<div class="adm-table-card">
+  <div style="overflow-x: auto;">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Medicine</th>
+          <th>Pharmacy</th>
+          <th>Status</th>
+          <th>Last updated</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+          <tr>
+            <td>
+              <div style="font-weight: 700; color: var(--text-main);">
+                {{ m.name }}{% if m.strength %} {{ m.strength }}{% endif %}
+                {% if m.price != None %}<span style="color: var(--primary); margin-left: 6px;">₱{{ m.price }}</span>{% endif %}
+              </div>
+              <div style="font-size: 12px; color: var(--text-muted);">{{ m.generic_name|default:"—" }}</div>
+            </td>
+            <td style="color: var(--text-main);">{{ m.pharmacy.name }}</td>
+            <td>
+              <span class="badge-status badge-{{ m.status }}">{{ m.get_status_display }}</span>
+            </td>
+            <td style="color: var(--text-muted); font-size: 12px;">
+              {{ m.availability_updated_at|date:"M d, Y · g:i A" }}
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              <form method="post" action="{% url 'admin_medicine_delete' m.pk %}" style="display: inline; margin: 0;" onsubmit="return confirm('Delete {{ m.name }}?');">
+                {% csrf_token %}
+                <button type="submit" class="btn-outline" style="padding: 4px 9px; font-size: 12px; color: #dc2626;" title="Delete">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 32px; color: var(--text-muted);">No medicine listings found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="padding: 14px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); flex-wrap: wrap; gap: 10px;">
+    <div>Showing {{ page_obj.start_index|default:0 }} to {{ page_obj.end_index|default:0 }} of {{ total_filtered }} medicines</div>
+    <div style="display: flex; gap: 8px;">
+      {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&q={{ q }}&pharmacy={{ pharmacy_id }}&status={{ status }}" class="btn-outline" style="padding: 5px 12px; font-size: 12px;">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&q={{ q }}&pharmacy={{ pharmacy_id }}&status={{ status }}" class="btn-outline" style="padding: 5px 12px; font-size: 12px;">Next</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
 {% endblock %}
