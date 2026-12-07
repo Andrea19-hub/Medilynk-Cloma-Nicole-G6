@@ -16,5 +16,5 @@ Medilynk is a Django web application that connects medicine seekers with partici
 
 1. **Clone the repository**
    ```bash
-   git clone [https://github.com/Andrea19-hub/Medilynk-Cloma-Nicole-G6.git](https://github.com/Andrea19-hub/Medilynk-Cloma-Nicole-G6.git)
+   git clone (https://github.com/Andrea19-hub/Medilynk-Cloma-Nicole-G6.git)
    cd Medilynk-Cloma-Nicole-G6
