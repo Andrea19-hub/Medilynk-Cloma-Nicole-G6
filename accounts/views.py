@@ -128,6 +128,76 @@ def profile_view(request):
     })
 
 
+import re
+from datetime import datetime, time
+from zoneinfo import ZoneInfo
+
+_TIME_PAIR_RE = re.compile(
+    r'(\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm)?)\s*(?:-|–|—|to)\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm))'
+)
+
+def _parse_single_time(raw: str, fallback_ampm: str | None = None) -> time | None:
+    s = raw.strip().upper().replace('.', '')
+    ampm = None
+    if s.endswith('AM') or s.endswith('PM'):
+        ampm = s[-2:]
+        s = s[:-2].strip()
+    elif fallback_ampm:
+        ampm = fallback_ampm.upper()
+    parts = s.split(':')
+    try:
+        hour = int(parts[0])
+        minute = int(parts[1]) if len(parts) > 1 else 0
+    except ValueError:
+        return None
+    if minute < 0 or minute > 59:
+        return None
+    if ampm == 'AM':
+        if hour == 12:
+            hour = 0
+        elif not (1 <= hour <= 11):
+            return None
+    elif ampm == 'PM':
+        if 1 <= hour <= 11:
+            hour += 12
+        elif hour != 12:
+            return None
+    else:
+        if not (0 <= hour <= 23):
+            return None
+    return time(hour, minute)
+
+def is_pharmacy_open_now(opening_hours: str, now_time: time | None = None) -> bool:
+    text = (opening_hours or '').strip()
+    if not text:
+        return False
+    low = text.lower()
+    if 'closed' in low:
+        return False
+    if '24/7' in low or '24 hours' in low or 'open 24' in low:
+        return True
+
+    m = _TIME_PAIR_RE.search(text)
+    if not m:
+        return False
+
+    end_raw = m.group(2).strip()
+    end_ampm = end_raw[-2:].upper() if end_raw[-2:].upper() in ('AM', 'PM') else None
+    start_t = _parse_single_time(m.group(1), fallback_ampm=end_ampm)
+    end_t = _parse_single_time(end_raw)
+    if not start_t or not end_t:
+        return False
+
+    if now_time is None:
+        now_time = datetime.now(ZoneInfo('Asia/Manila')).time()
+
+    if start_t <= end_t:
+        return start_t <= now_time <= end_t
+    # Overnight hours (e.g., 8:00 PM - 2:00 AM)
+    return now_time >= start_t or now_time <= end_t
+
+
+
 def _build_seeker_context(request):
     from pharmacy.models import Medicine, Pharmacy
 
@@ -149,7 +219,11 @@ def _build_seeker_context(request):
     if location:
         filtered = filtered.filter(pharmacy__location__icontains=location)
     if open_only:
-        filtered = filtered.exclude(pharmacy__opening_hours='').exclude(pharmacy__opening_hours__icontains='closed')
+        open_ids = [
+            p_id for p_id, hours in filtered.values_list('pharmacy_id', 'pharmacy__opening_hours').distinct()
+            if is_pharmacy_open_now(hours)
+        ]
+        filtered = filtered.filter(pharmacy_id__in=open_ids)
 
     counts = {
         'all': filtered.count(),
