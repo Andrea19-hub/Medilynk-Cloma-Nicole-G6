@@ -19,3 +19,4 @@ media/
 # Operating system
 .DS_Store
 Thumbs.db
+staticfiles/
