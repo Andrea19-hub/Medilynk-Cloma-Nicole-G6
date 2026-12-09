@@ -1,4 +1,4 @@
-from django.urls import path
+﻿from django.urls import path
 from . import views
 
 urlpatterns = [
@@ -16,6 +16,7 @@ urlpatterns = [
 
     # Admin
     path('manage/users/', views.admin_users, name='admin_users'),
+    path('manage/users/add/', views.admin_user_create, name='admin_user_create'),
     path('manage/users/<int:pk>/toggle/', views.admin_user_toggle, name='admin_user_toggle'),
     path('manage/users/<int:pk>/delete/', views.admin_user_delete, name='admin_user_delete'),
     path('manage/pharmacies/', views.admin_pharmacies, name='admin_pharmacies'),

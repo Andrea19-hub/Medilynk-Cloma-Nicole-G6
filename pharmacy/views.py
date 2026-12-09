@@ -1,4 +1,4 @@
-import csv
+﻿import csv
 from datetime import timedelta
 
 from django.contrib import messages
@@ -243,6 +243,68 @@ def admin_users(request):
         'status': status,
     })
 
+
+@role_required('admin')
+@require_POST
+def admin_user_create(request):
+    username = request.POST.get('username', '').strip()
+    email = request.POST.get('email', '').strip()
+    password = request.POST.get('password', '')
+    role = request.POST.get('role', 'seeker').strip()
+    is_active = request.POST.get('is_active') == 'on'
+    pharmacy_name = request.POST.get('pharmacy_name', '').strip()
+    pharmacy_location = request.POST.get('pharmacy_location', '').strip()
+
+    allowed_roles = {choice[0] for choice in User.ROLE_CHOICES}
+    if role not in allowed_roles:
+        role = 'seeker'
+
+    if not username or not password:
+        messages.error(request, "Username and password are required.")
+        return redirect('admin_users')
+
+    if len(password) < 8:
+        messages.error(request, "Password must be at least 8 characters long.")
+        return redirect('admin_users')
+
+    if User.objects.filter(username__iexact=username).exists():
+        messages.error(request, f"Username '{username}' is already taken.")
+        return redirect('admin_users')
+
+    if email and User.objects.filter(email__iexact=email).exists():
+        messages.error(request, f"Email '{email}' is already registered.")
+        return redirect('admin_users')
+
+    if role == 'pharmacy':
+        if not pharmacy_name or not pharmacy_location:
+            messages.error(request, "Pharmacy name and location are required for Pharmacy accounts.")
+            return redirect('admin_users')
+        if Pharmacy.objects.filter(name__iexact=pharmacy_name).exists():
+            messages.error(request, f"A pharmacy named '{pharmacy_name}' already exists.")
+            return redirect('admin_users')
+
+    try:
+        with transaction.atomic():
+            new_user = User.objects.create_user(
+                username=username,
+                email=email,
+                password=password,
+                role=role,
+                is_active=is_active,
+                is_staff=(role == 'admin'),
+            )
+            if role == 'pharmacy':
+                Pharmacy.objects.create(
+                    owner=new_user,
+                    name=pharmacy_name,
+                    location=pharmacy_location,
+                    is_active=is_active,
+                )
+        messages.success(request, f"User '{new_user.username}' created successfully.")
+    except IntegrityError:
+        messages.error(request, "Could not create user due to duplicate account details.")
+
+    return redirect('admin_users')
 
 @role_required('admin')
 @require_POST

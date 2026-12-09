@@ -1,5 +1,94 @@
-{% extends 'base.html' %}
-{% block title %}Users - Medilynk{% endblock %}
+﻿{% extends 'base.html' %}
+{% block title %}Users - Medilynk
+<div id="addUserModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 1000; align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #ffffff; border-radius: 16px; width: 100%; max-width: 480px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15); max-height: 90vh; overflow-y: auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <div>
+        <h2 style="margin: 0; font-size: 18px; font-weight: 700;">Add new user</h2>
+        <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--text-muted);">Create a medicine seeker, pharmacy, or admin account.</p>
+      </div>
+      <button type="button" onclick="closeAddUserModal()" style="background: none; border: none; font-size: 20px; color: var(--text-muted); cursor: pointer;">×</button>
+    </div>
+
+    <form method="post" action="{% url 'admin_user_create' %}">
+      {% csrf_token %}
+      <div style="margin-bottom: 14px;">
+        <label class="form-label" for="newRole">Role</label>
+        <select id="newRole" name="role" class="form-control" onchange="togglePharmacyFields(this.value)" required>
+          <option value="seeker">Medicine seeker</option>
+          <option value="pharmacy">Pharmacy</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label class="form-label" for="newUsername">Username</label>
+        <input id="newUsername" type="text" name="username" class="form-control" placeholder="e.g. juandelacruz" required>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label class="form-label" for="newEmail">Email address</label>
+        <input id="newEmail" type="email" name="email" class="form-control" placeholder="name@example.com">
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label class="form-label" for="newPassword">Password</label>
+        <input id="newPassword" type="password" name="password" class="form-control" minlength="8" placeholder="Minimum 8 characters" required>
+      </div>
+
+      <div id="pharmacyFields" style="display: none; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 600; color: var(--primary); margin-bottom: 10px;">Pharmacy profile details</div>
+        <div style="margin-bottom: 10px;">
+          <label class="form-label" for="newPharmacyName" style="font-size: 13px;">Pharmacy name</label>
+          <input id="newPharmacyName" type="text" name="pharmacy_name" class="form-control" placeholder="e.g. Cebu Care Pharmacy">
+        </div>
+        <div>
+          <label class="form-label" for="newPharmacyLocation" style="font-size: 13px;">Location</label>
+          <input id="newPharmacyLocation" type="text" name="pharmacy_location" class="form-control" placeholder="e.g. Lahug, Cebu City">
+        </div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+          <input type="checkbox" name="is_active" checked>
+          <span>Active account (can log in immediately)</span>
+        </label>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn-outline" onclick="closeAddUserModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Create user</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openAddUserModal() {
+    document.getElementById('addUserModal').style.display = 'flex';
+  }
+  function closeAddUserModal() {
+    document.getElementById('addUserModal').style.display = 'none';
+  }
+  function togglePharmacyFields(role) {
+    const box = document.getElementById('pharmacyFields');
+    const pName = document.getElementById('newPharmacyName');
+    const pLoc = document.getElementById('newPharmacyLocation');
+    if (role === 'pharmacy') {
+      box.style.display = 'block';
+      pName.required = true;
+      pLoc.required = true;
+    } else {
+      box.style.display = 'none';
+      pName.required = false;
+      pLoc.required = false;
+    }
+  }
+  document.getElementById('addUserModal').addEventListener('click', function(e) {
+    if (e.target === this) closeAddUserModal();
+  });
+</script>
+{% endblock %}
 {% block content %}
 
 <style>
@@ -78,9 +167,9 @@
     <h1 style="margin: 0 0 4px 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em;">Users</h1>
     <p style="margin: 0; font-size: 13px; color: var(--text-muted);">Manage medicine seeker, pharmacy and admin accounts.</p>
   </div>
-  <a href="{% url 'register' %}" class="btn-primary">
+  <button type="button" class="btn-primary" onclick="openAddUserModal()">
     <i class="bi bi-plus-lg"></i> Add user
-  </a>
+  </button>
 </div>
 
 <form method="get" class="adm-filter-bar">
@@ -128,7 +217,7 @@
                 <span class="u-avatar">{{ u.username|slice:":2"|upper }}</span>
                 <div>
                   <div style="font-weight: 700; color: var(--text-main);">{{ u.username }}</div>
-                  <div style="font-size: 12px; color: var(--text-muted);">{{ u.email|default:"—" }}</div>
+                  <div style="font-size: 12px; color: var(--text-muted);">{{ u.email|default:"â€”" }}</div>
                 </div>
               </div>
             </td>
@@ -185,4 +274,93 @@
     </div>
   </div>
 </div>
+
+<div id="addUserModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 1000; align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #ffffff; border-radius: 16px; width: 100%; max-width: 480px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15); max-height: 90vh; overflow-y: auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <div>
+        <h2 style="margin: 0; font-size: 18px; font-weight: 700;">Add new user</h2>
+        <p style="margin: 2px 0 0 0; font-size: 12px; color: var(--text-muted);">Create a medicine seeker, pharmacy, or admin account.</p>
+      </div>
+      <button type="button" onclick="closeAddUserModal()" style="background: none; border: none; font-size: 20px; color: var(--text-muted); cursor: pointer;">×</button>
+    </div>
+
+    <form method="post" action="{% url 'admin_user_create' %}">
+      {% csrf_token %}
+      <div style="margin-bottom: 14px;">
+        <label class="form-label" for="newRole">Role</label>
+        <select id="newRole" name="role" class="form-control" onchange="togglePharmacyFields(this.value)" required>
+          <option value="seeker">Medicine seeker</option>
+          <option value="pharmacy">Pharmacy</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label class="form-label" for="newUsername">Username</label>
+        <input id="newUsername" type="text" name="username" class="form-control" placeholder="e.g. juandelacruz" required>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label class="form-label" for="newEmail">Email address</label>
+        <input id="newEmail" type="email" name="email" class="form-control" placeholder="name@example.com">
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label class="form-label" for="newPassword">Password</label>
+        <input id="newPassword" type="password" name="password" class="form-control" minlength="8" placeholder="Minimum 8 characters" required>
+      </div>
+
+      <div id="pharmacyFields" style="display: none; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px;">
+        <div style="font-size: 12px; font-weight: 600; color: var(--primary); margin-bottom: 10px;">Pharmacy profile details</div>
+        <div style="margin-bottom: 10px;">
+          <label class="form-label" for="newPharmacyName" style="font-size: 13px;">Pharmacy name</label>
+          <input id="newPharmacyName" type="text" name="pharmacy_name" class="form-control" placeholder="e.g. Cebu Care Pharmacy">
+        </div>
+        <div>
+          <label class="form-label" for="newPharmacyLocation" style="font-size: 13px;">Location</label>
+          <input id="newPharmacyLocation" type="text" name="pharmacy_location" class="form-control" placeholder="e.g. Lahug, Cebu City">
+        </div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
+          <input type="checkbox" name="is_active" checked>
+          <span>Active account (can log in immediately)</span>
+        </label>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn-outline" onclick="closeAddUserModal()">Cancel</button>
+        <button type="submit" class="btn-primary">Create user</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openAddUserModal() {
+    document.getElementById('addUserModal').style.display = 'flex';
+  }
+  function closeAddUserModal() {
+    document.getElementById('addUserModal').style.display = 'none';
+  }
+  function togglePharmacyFields(role) {
+    const box = document.getElementById('pharmacyFields');
+    const pName = document.getElementById('newPharmacyName');
+    const pLoc = document.getElementById('newPharmacyLocation');
+    if (role === 'pharmacy') {
+      box.style.display = 'block';
+      pName.required = true;
+      pLoc.required = true;
+    } else {
+      box.style.display = 'none';
+      pName.required = false;
+      pLoc.required = false;
+    }
+  }
+  document.getElementById('addUserModal').addEventListener('click', function(e) {
+    if (e.target === this) closeAddUserModal();
+  });
+</script>
 {% endblock %}
