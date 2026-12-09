@@ -1,4 +1,4 @@
-from datetime import timedelta
+﻿from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth import login, logout, get_user_model
@@ -133,7 +133,7 @@ from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 _TIME_PAIR_RE = re.compile(
-    r'(\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm)?)\s*(?:-|–|—|to)\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm))'
+    r'(\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm)?)\s*(?:-|â€“|â€”|to)\s*(\d{1,2}(?::\d{2})?\s*(?:AM|PM|am|pm))'
 )
 
 def _parse_single_time(raw: str, fallback_ampm: str | None = None) -> time | None:
@@ -332,10 +332,9 @@ def admin_dashboard_view(request):
         'inactive_pharmacies_count': Pharmacy.objects.filter(is_active=False).count(),
         'stale_listings_count': Medicine.objects.filter(availability_updated_at__lte=stale_7d).count(),
     })
-from django.contrib.auth.decorators import login_required
-from .decorators import home_for
 
 
 @login_required
 def dashboard_redirect_view(request):
     return redirect(home_for(request.user))
+
