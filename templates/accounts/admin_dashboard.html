@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+﻿{% extends 'base.html' %}
 {% block title %}Admin dashboard - Medilynk{% endblock %}
 {% block content %}
 
@@ -126,7 +126,7 @@
         <i class="bi {{ item.icon }}" style="color: var(--text-muted); margin-top: 2px;"></i>
         <div>
           <div style="font-size: 13px; font-weight: 500; color: var(--text-main);">{{ item.title }}</div>
-          <div style="font-size: 12px; color: var(--text-muted);">{{ item.meta|date:"M d, Y · g:i A" }}</div>
+          <div style="font-size: 12px; color: var(--text-muted);">{{ item.meta|date:"M d, Y Â· g:i A" }}</div>
         </div>
       </div>
     {% empty %}
