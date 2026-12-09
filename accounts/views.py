@@ -332,3 +332,10 @@ def admin_dashboard_view(request):
         'inactive_pharmacies_count': Pharmacy.objects.filter(is_active=False).count(),
         'stale_listings_count': Medicine.objects.filter(availability_updated_at__lte=stale_7d).count(),
     })
+from django.contrib.auth.decorators import login_required
+from .decorators import home_for
+
+
+@login_required
+def dashboard_redirect_view(request):
+    return redirect(home_for(request.user))
